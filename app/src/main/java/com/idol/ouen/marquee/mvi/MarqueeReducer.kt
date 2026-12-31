@@ -16,6 +16,8 @@ object MarqueeReducer {
     const val MIN_FPS = 15
     const val MAX_FPS = 30
     const val FPS_STEP = 5
+    const val MIN_STROBE_SPEED = 0
+    const val MAX_STROBE_SPEED = 10
 
     fun reduce(state: MarqueeState, intent: MarqueeIntent): MarqueeState = when (intent) {
         is MarqueeIntent.PageSelected -> state.copy(page = intent.page)
@@ -104,6 +106,26 @@ object MarqueeReducer {
 
         is MarqueeIntent.PreviewGradientAngleChanged ->
             update(state, MarqueeSlot.PREVIEW) { it.copy(bgGradientAngle = intent.angle) }
+
+        is MarqueeIntent.BorderLightEnabledChanged ->
+            update(state, intent.slot) { it.copy(borderLightEnabled = intent.enabled) }
+
+        is MarqueeIntent.BorderLightColorChanged ->
+            update(state, intent.slot) { it.copy(borderLightColor = intent.color) }
+
+        is MarqueeIntent.BorderLightStyleChanged ->
+            update(state, intent.slot) {
+                it.copy(
+                    borderLightStyle = if (intent.style == SlotConfig.LIGHT_STYLE_LED) {
+                        SlotConfig.LIGHT_STYLE_LED
+                    } else {
+                        SlotConfig.LIGHT_STYLE_STROBE
+                    }
+                )
+            }
+
+        is MarqueeIntent.BorderLightConfigReplaced ->
+            update(state, intent.slot) { intent.config }
 
         MarqueeIntent.EnterFullscreen -> state.copy(
             fullscreen = true,

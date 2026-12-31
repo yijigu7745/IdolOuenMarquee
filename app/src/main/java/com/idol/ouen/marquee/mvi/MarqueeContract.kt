@@ -61,6 +61,16 @@ sealed class MarqueeIntent {
     data class PreviewGradientEndChanged(val color: Int) : MarqueeIntent()
     data class PreviewGradientAngleChanged(val angle: Int) : MarqueeIntent()
 
+    data class BorderLightEnabledChanged(val slot: MarqueeSlot, val enabled: Boolean) : MarqueeIntent()
+    data class BorderLightColorChanged(val slot: MarqueeSlot, val color: Int) : MarqueeIntent()
+    /** 边框灯带样式切换（预览与全屏共用） */
+    data class BorderLightStyleChanged(val slot: MarqueeSlot, val style: String) : MarqueeIntent()
+    /**
+     * 灯带配置整体替换：全屏"边框灯带"弹窗实时编辑时逐次提交草稿，
+     * 取消时回放打开弹窗前的快照（还原即整体替换为旧值）。
+     */
+    data class BorderLightConfigReplaced(val slot: MarqueeSlot, val config: SlotConfig) : MarqueeIntent()
+
     object EnterFullscreen : MarqueeIntent()
     object ExitFullscreen : MarqueeIntent()
     object PreviewLockToggled : MarqueeIntent()

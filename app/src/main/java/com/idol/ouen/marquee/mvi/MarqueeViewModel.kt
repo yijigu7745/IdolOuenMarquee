@@ -130,7 +130,11 @@ class MarqueeViewModel(app: Application) : AndroidViewModel(app) {
             is MarqueeIntent.PreviewBgSolidColorChanged,
             is MarqueeIntent.PreviewGradientStartChanged,
             is MarqueeIntent.PreviewGradientEndChanged,
-            is MarqueeIntent.PreviewGradientAngleChanged -> {
+            is MarqueeIntent.PreviewGradientAngleChanged,
+            is MarqueeIntent.BorderLightEnabledChanged,
+            is MarqueeIntent.BorderLightColorChanged,
+            is MarqueeIntent.BorderLightStyleChanged,
+            is MarqueeIntent.BorderLightConfigReplaced -> {
                 apply(intent)
                 persist(MarqueeSlot.PREVIEW)
             }
