@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 全屏"配置灯带"底部弹窗：iOS 27 液态玻璃风格，从屏幕下方弹出；
+     配置实时生效，取消还原为打开前快照 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/lightSheetRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <LinearLayout
+        android:id="@+id/lightSheet"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_ios_bottom_sheet"
+        android:orientation="vertical"
+        android:paddingBottom="14dp">
+
+        <View
+            android:layout_width="40dp"
+            android:layout_height="5dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_sheet_grabber" />
+
+        <TextView
+            android:id="@+id/lightSheetTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:text="@string/sheet_title_border_light"
+            android:textColor="@color/ios_secondary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <ScrollView
+            android:id="@+id/lightSheetScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- 速度值 -->
+                <LinearLayout style="@style/IosRow">
+
+                    <TextView
+                        style="@style/IosRowLabel"
+                        android:text="@string/sheet_speed" />
+
+                    <TextView
+                        android:id="@+id/sheetSpeedValue"
+                        style="@style/IosRowValue"
+                        tools:text="3" />
+                </LinearLayout>
+
+                <com.idol.ouen.core.ui.ios.IosSlider
+                    android:id="@+id/sheetSpeedSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp" />
+
+                <!-- LED 灯条专属：灯珠间距 / 转动方向 -->
+                <LinearLayout
+                    android:id="@+id/sheetLedGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout style="@style/IosRow">
+
+                        <TextView
+                            style="@style/IosRowLabel"
+                            android:text="@string/border_light_spacing" />
+
+                        <TextView
+                            android:id="@+id/sheetSpacingValue"
+                            style="@style/IosRowValue"
+                            tools:text="4" />
+                    </LinearLayout>
+
+                    <com.idol.ouen.core.ui.ios.IosSlider
+                        android:id="@+id/sheetSpacingSlider"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp" />
+
+                    <TextView
+                        style="@style/IosRowLabel"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/border_light_flow" />
+
+                    <com.idol.ouen.core.ui.ios.IosSegmentedControl
+                        android:id="@+id/sheetFlowSegment"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp" />
+                </LinearLayout>
+
+                <!-- 边框宽度 / 圆角 -->
+                <LinearLayout style="@style/IosRow">
+
+                    <TextView
+                        style="@style/IosRowLabel"
+                        android:text="@string/border_light_width" />
+
+                    <TextView
+                        android:id="@+id/sheetWidthValue"
+                        style="@style/IosRowValue"
+                        tools:text="10dp" />
+                </LinearLayout>
+
+                <com.idol.ouen.core.ui.ios.IosSlider
+                    android:id="@+id/sheetWidthSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp" />
+
+                <LinearLayout style="@style/IosRow">
+
+                    <TextView
+                        style="@style/IosRowLabel"
+                        android:text="@string/border_light_radius" />
+
+                    <TextView
+                        android:id="@+id/sheetRadiusValue"
+                        style="@style/IosRowValue"
+                        tools:text="24dp" />
+                </LinearLayout>
+
+                <com.idol.ouen.core.ui.ios.IosSlider
+                    android:id="@+id/sheetRadiusSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp" />
+
+                <!-- 宽度上限 / 圆角步进 -->
+                <LinearLayout style="@style/IosRow">
+
+                    <TextView
+                        style="@style/IosRowLabel"
+                        android:text="@string/border_light_width_max" />
+
+                    <TextView
+                        android:id="@+id/sheetWidthMaxValue"
+                        style="@style/IosRowValue"
+                        tools:text="32dp" />
+                </LinearLayout>
+
+                <com.idol.ouen.core.ui.ios.IosSlider
+                    android:id="@+id/sheetWidthMaxSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp" />
+
+                <LinearLayout style="@style/IosRow">
+
+                    <TextView
+                        style="@style/IosRowLabel"
+                        android:text="@string/border_light_radius_step" />
+
+                    <TextView
+                        android:id="@+id/sheetRadiusStepValue"
+                        style="@style/IosRowValue"
+                        tools:text="4dp" />
+                </LinearLayout>
+
+                <com.idol.ouen.core.ui.ios.IosSlider
+                    android:id="@+id/sheetRadiusStepSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp" />
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- 取消：不保存修改并关闭（还原打开前快照）；确定：保留已实时生效的修改 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp">
+
+            <TextView
+                android:id="@+id/sheetCancelButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_button_secondary"
+                android:gravity="center"
+                android:text="@string/color_picker_cancel"
+                android:textColor="@color/ios_label"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/sheetConfirmButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_button_primary"
+                android:gravity="center"
+                android:text="@string/sheet_confirm"
+                android:textColor="@color/ios_on_primary"
+                android:textSize="16sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

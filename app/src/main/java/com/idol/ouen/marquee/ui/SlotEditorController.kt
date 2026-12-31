@@ -29,6 +29,7 @@ class SlotEditorController(
     private val slot: MarqueeSlot,
     private val vm: MarqueeViewModel,
     private val showFps: Boolean = false,
+    private val showBorderLight: Boolean = false,
     private val directionProvider: (SlotConfig) -> List<ScrollDirection>,
     private val hintProvider: ((SlotConfig) -> String?)? = null
 ) {
@@ -36,6 +37,7 @@ class SlotEditorController(
     private val chips = linkedMapOf<TextStyle, TextView>()
     private var currentDirections: List<ScrollDirection> = emptyList()
     private val colorRow: ColorPaletteRow
+    private var borderLightColorRow: ColorPaletteRow? = null
 
     init {
         binding.textInput.addTextChangedListener(object : TextWatcher {
@@ -67,6 +69,30 @@ class SlotEditorController(
                 val fps = ((value / MarqueeReducer.FPS_STEP).roundToInt() * MarqueeReducer.FPS_STEP)
                     .coerceIn(MarqueeReducer.MIN_FPS, MarqueeReducer.MAX_FPS)
                 vm.dispatch(MarqueeIntent.FpsChanged(slot, fps))
+            }
+        }
+
+        binding.borderLightCard.visibility = if (showBorderLight) View.VISIBLE else View.GONE
+        if (showBorderLight) {
+            binding.borderLightSwitch.setOnCheckedChangeListener { enabled ->
+                vm.dispatch(MarqueeIntent.BorderLightEnabledChanged(slot, enabled))
+            }
+            borderLightColorRow = ColorPaletteRow(
+                activity = activity,
+                container = binding.borderLightColorRow,
+                presets = ColorPaletteRow.TEXT_PRESETS,
+                preserveAlpha = false,
+                showAlphaInPicker = false,
+                pickerTitle = activity.getString(com.idol.ouen.marquee.R.string.picker_border_light)
+            ) { color -> vm.dispatch(MarqueeIntent.BorderLightColorChanged(slot, color)) }
+            binding.borderLightStyleSegment.setItems(
+                listOf(
+                    activity.getString(com.idol.ouen.marquee.R.string.style_light_strobe),
+                    activity.getString(com.idol.ouen.marquee.R.string.style_light_led)
+                )
+            ) { idx ->
+                val style = if (idx == 1) SlotConfig.LIGHT_STYLE_LED else SlotConfig.LIGHT_STYLE_STROBE
+                vm.dispatch(MarqueeIntent.BorderLightStyleChanged(slot, style))
             }
         }
 
@@ -124,6 +150,16 @@ class SlotEditorController(
         }
 
         colorRow.render(cfg.textColor)
+
+        if (showBorderLight) {
+            binding.borderLightSwitch.setChecked(cfg.borderLightEnabled)
+            binding.borderLightOptions.visibility =
+                if (cfg.borderLightEnabled) View.VISIBLE else View.GONE
+            borderLightColorRow?.render(cfg.borderLightColor)
+            binding.borderLightStyleSegment.setSelected(
+                if (cfg.borderLightStyle == SlotConfig.LIGHT_STYLE_LED) 1 else 0
+            )
+        }
     }
 
     private fun renderDirection(cfg: SlotConfig) {

@@ -193,6 +193,12 @@
                 style="@style/FullscreenControl"
                 android:contentDescription="@string/cd_lock"
                 android:src="@drawable/ic_unlock" />
+
+            <ImageView
+                android:id="@+id/fsLightButton"
+                style="@style/FullscreenControl"
+                android:contentDescription="@string/cd_border_light_config"
+                android:src="@drawable/ic_light_config" />
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>

@@ -144,6 +144,81 @@
         </HorizontalScrollView>
     </LinearLayout>
 
+    <!-- 边框灯带 -->
+    <LinearLayout
+        android:id="@+id/borderLightCard"
+        style="@style/IosCard">
+
+        <TextView
+            style="@style/IosCardTitle"
+            android:text="@string/section_border_light" />
+
+        <LinearLayout style="@style/IosRow">
+
+            <TextView
+                style="@style/IosRowLabel"
+                android:text="@string/border_light_enable" />
+
+            <com.idol.ouen.core.ui.ios.IosSwitch
+                android:id="@+id/borderLightSwitch"
+                android:layout_width="51dp"
+                android:layout_height="31dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/borderLightOptions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                style="@style/IosRowLabel"
+                android:layout_width="match_parent"
+                android:layout_marginTop="8dp"
+                android:layout_weight="0"
+                android:text="@string/border_light_color" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/borderLightColorRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp" />
+            </HorizontalScrollView>
+
+            <TextView
+                style="@style/IosRowLabel"
+                android:layout_width="match_parent"
+                android:layout_marginTop="8dp"
+                android:layout_weight="0"
+                android:text="@string/border_light_style" />
+
+            <com.idol.ouen.core.ui.ios.IosSegmentedControl
+                android:id="@+id/borderLightStyleSegment"
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:layout_marginTop="8dp" />
+
+            <TextView
+                android:id="@+id/borderLightSheetHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/border_light_sheet_hint"
+                android:textColor="@color/ios_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+
     <!-- 滚动 -->
     <LinearLayout style="@style/IosCard">
 

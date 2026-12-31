@@ -61,6 +61,7 @@ import com.idol.ouen.widget.ScrollDirection
 import kotlinx.coroutines.launch
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.roundToInt
 
 /**
  * 主界面：预览页 + 设置页（两个子页签：桌面组件 / 灵动岛）。
@@ -75,6 +76,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         const val FULLSCREEN_BUTTON_RESERVE_DP = 74
         /** 页签栏 64dp + 底部边距 16dp：预览页滚动内容底部预留 */
         const val TAB_BAR_RESERVE_DP = 80
+        /** 预览卡片圆角半径（bg_card 28dp）：边框灯带圆角与其贴合 */
+        const val PREVIEW_CARD_RADIUS_DP = 28
     }
 
     private val vm: MarqueeViewModel by viewModels()
@@ -243,6 +246,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             slot = MarqueeSlot.PREVIEW,
             vm = vm,
             showFps = false,
+            showBorderLight = true,
             directionProvider = { ScrollDirection.entries.toList() }
         )
 
@@ -494,6 +498,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             vm.dispatch(MarqueeIntent.PreviewGradientAngleChanged(gradientAngles[idx]))
         }
 
+        binding.fsLightButton.setOnClickListener { showBorderLightSheet() }
+
         binding.fullscreenButton.setOnClickListener {
             vm.dispatch(MarqueeIntent.EnterFullscreen)
         }
@@ -508,6 +514,24 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 revealFullscreenControls()
             }
         }
+    }
+
+    /**
+     * 全屏灯带配置入口：点击圆形图标按钮弹出底部"边框灯带"配置弹窗。
+     * 弹窗实时生效；取消时回放打开前的配置快照还原。
+     */
+    private fun showBorderLightSheet() {
+        val snapshot = vm.state.value.config(MarqueeSlot.PREVIEW)
+        BorderLightSheetDialog.show(
+            activity = this,
+            initial = snapshot,
+            onChanged = { draft ->
+                vm.dispatch(MarqueeIntent.BorderLightConfigReplaced(MarqueeSlot.PREVIEW, draft))
+            },
+            onCancel = { initial ->
+                vm.dispatch(MarqueeIntent.BorderLightConfigReplaced(MarqueeSlot.PREVIEW, initial))
+            }
+        )
     }
 
     private fun setupIslandControls() {
@@ -636,16 +660,20 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         val isImageBg = cfg.bgType == SlotConfig.BG_IMAGE
         val bg = if (isImageBg) state.previewBackground else null
         val marqueeCfg: MarqueeConfig = cfg.toMarqueeConfig().copy(background = bg)
+        // 预览灯带圆角与卡片圆角一致；全屏 MarqueeView 铺满屏幕、灯带自动扩展至全屏（圆角 0）
+        val previewCfg = marqueeCfg.copy(
+            borderLightCornerRadiusPx = PREVIEW_CARD_RADIUS_DP * resources.displayMetrics.density
+        )
         val cardHeight = pp.previewCard.height
         if (cardHeight > 0) {
             // 预览文字按卡片高度收敛：字号 sp 超过卡片可容纳值时以卡片实际高度为准
             val maxSp = cardHeight / resources.displayMetrics.scaledDensity
-            pp.previewMarquee.render(marqueeCfg.copy(textSizeSp = min(cfg.textSizeSp, maxSp)))
+            pp.previewMarquee.render(previewCfg.copy(textSizeSp = min(cfg.textSizeSp, maxSp)))
         } else {
             // 首帧渲染早于布局（onStart/onResume 的状态发射先于第一次 layout），
             // 高度未知不能收敛；先按原字号渲染，布局完成后按实际高度再渲染一次。
             // 修复：重启后首帧不收敛导致与重启前显示的文字大小不一致
-            pp.previewMarquee.render(marqueeCfg)
+            pp.previewMarquee.render(previewCfg)
             if (!previewCardLayoutPending) {
                 previewCardLayoutPending = true
                 pp.previewCard.viewTreeObserver.addOnGlobalLayoutListener(
@@ -661,7 +689,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 )
             }
         }
-        binding.fullscreenMarquee.render(marqueeCfg)
+        binding.fullscreenMarquee.render(
+            marqueeCfg.copy(
+                // 全屏专属宽度/圆角：仅作用于全屏显示，不影响预览
+                borderLightWidthPx = cfg.fsBorderLightWidthDp * resources.displayMetrics.density,
+                borderLightCornerRadiusPx = cfg.fsBorderLightRadiusDp * resources.displayMetrics.density
+            )
+        )
 
         val bgTypes = listOf(
             SlotConfig.BG_IMAGE, SlotConfig.BG_SOLID, SlotConfig.BG_GRADIENT, SlotConfig.BG_LIQUID_GLASS
@@ -701,6 +735,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
         // 锁定后连续 5 秒无操作自动隐藏解锁/播放停止图标；任意操作重新显示并重新计时
         binding.fullscreenControls.isVisible = !(state.fullscreen && state.previewLocked && !fullscreenControlsRevealed)
+        // 灯带配置按钮：随控制栏显隐；锁定状态下强制隐藏（需求约束）；灯带开启时才出现
+        val lightOn = cfg.borderLightEnabled
+        binding.fsLightButton.isVisible = binding.fullscreenControls.isVisible &&
+            state.fullscreen && lightOn && !state.previewLocked
         if (state.fullscreen && state.previewLocked) {
             if (!lastPreviewLocked) fullscreenControlsRevealed = true
             scheduleHideControls()
