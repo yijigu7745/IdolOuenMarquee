@@ -1,0 +1,11 @@
+崇羲篆體 (Chong Xi Small Seal) Version 1.0
+Copyright (C) 2022 王心怡、季旭昇 / 中央研究院「小學堂」文字學資料庫
+來源：https://xiaoxue.iis.sinica.edu.tw/chongxi/
+
+本字型採「CC 授權 姓名標示-禁止改作 3.0 台灣及其後版本
+(CC-BY-ND-3.0-TW-or-later)」授權釋出：
+在遵守授權條款的前提下，得重製、散布、傳輸本著作（包括商業性利用），
+使用時應表彰原作者姓名，且不得修改本著作。
+
+授權協議：https://creativecommons.org/licenses/by-nd/3.0/tw/
+本目錄中的 xiaozhuan.otf 為官方發佈的原始字型檔（chongxi_seal.otf），未作任何修改。

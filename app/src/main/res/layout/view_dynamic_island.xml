@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 灵动岛悬浮胶囊：背景由服务按配置动态绘制（支持透明），内部为透明底色跑马灯 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="true">
+
+    <com.idol.ouen.widget.MarqueeView
+        android:id="@+id/islandMarquee"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:marqueeDirection="left"
+        app:marqueePlaying="true"
+        app:marqueeSpeed="1"
+        app:marqueeText="灵动岛跑马灯"
+        app:marqueeTextColor="#FFFFFF"
+        app:marqueeTextSize="24sp" />
+
+    <ImageView
+        android:id="@+id/islandGrabber"
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="5dp"
+        android:alpha="0.6"
+        android:background="@color/island_grabber"
+        android:contentDescription="拖动灵动岛" />
+</FrameLayout>

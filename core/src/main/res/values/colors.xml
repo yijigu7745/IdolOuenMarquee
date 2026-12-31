@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  应用主题语义色 · 浅色模式（参照浅色图标：白灰底 + 翡翠绿 / 薄荷绿 / 青柠绿冷色调 + 荧光绿点缀）
+  深色模式见 values-night/colors.xml（黑底 + 玫红 / 珊瑚橙 / 琥珀金暖色霓虹）
+-->
+<resources>
+    <!-- 基础语义色 -->
+    <color name="ios_background">#F1F8F4</color>
+    <color name="ios_card">#FFFFFF</color>
+    <color name="ios_label">#10241D</color>
+    <color name="ios_secondary">#5C7A6F</color>
+    <color name="ios_blue">#0E8F72</color>
+    <color name="ios_red">#D93B45</color>
+    <color name="ios_track">#DDF0E6</color>
+    <color name="ios_green">#2FCB8B</color>
+    <color name="ios_glass_stroke">#CCFFFFFF</color>
+    <color name="ios_glass_sheen">#40FFFFFF</color>
+
+    <!-- 主强调渐变（按钮 / 选中态 / 悬浮按钮，start=顶部亮色，end=底部深色） -->
+    <color name="ios_on_primary">#FFFFFF</color>
+    <color name="ios_accent_start">#3ED9A0</color>
+    <color name="ios_accent_end">#0E8F72</color>
+
+    <!-- 卡片玻璃 -->
+    <color name="ios_card_top">#F2FBFFFC</color>
+    <color name="ios_card_bottom">#CCFFFFFF</color>
+    <color name="ios_card_stroke">#E6FFFFFF</color>
+
+    <!-- 胶囊 / 次按钮 -->
+    <color name="ios_chip_off_top">#E6FFFFFF</color>
+    <color name="ios_chip_off_bottom">#8CFFFFFF</color>
+    <color name="ios_chip_off_stroke">#B3FFFFFF</color>
+
+    <!-- 输入框 -->
+    <color name="ios_input_top">#CCEFF4F0</color>
+    <color name="ios_input_bottom">#99E6EFEA</color>
+
+    <!-- 悬浮底部页签栏 -->
+    <color name="ios_tab_bar_top">#F2FFFFFF</color>
+    <color name="ios_tab_bar_bottom">#D9F4FBF7</color>
+    <color name="ios_tab_bar_stroke">#CCFFFFFF</color>
+
+    <!-- 弹窗 / 底部面板 -->
+    <color name="ios_alert_top">#FAFBFEFA</color>
+    <color name="ios_alert_bottom">#EBEAF4EE</color>
+    <color name="ios_alert_stroke">#E6FFFFFF</color>
+    <color name="ios_sheet_top">#FAFBFEFA</color>
+    <color name="ios_sheet_bottom">#E6EAF4EE</color>
+    <color name="ios_sheet_list_top">#EBFFFFFF</color>
+    <color name="ios_sheet_list_bottom">#C4FFFFFF</color>
+    <color name="ios_sheet_cancel_top">#F2FFFFFF</color>
+    <color name="ios_sheet_cancel_bottom">#B3FFFFFF</color>
+    <color name="ios_grabber_top">#998E9E96</color>
+    <color name="ios_grabber_bottom">#4D8E9E96</color>
+    <color name="ios_ripple">#1A0E8F72</color>
+    <color name="ios_divider">#1F0E2A20</color>
+
+    <!-- 页面背景渐变与光斑 -->
+    <color name="ios_bg_start">#FFFFFF</color>
+    <color name="ios_bg_center">#EFF8F3</color>
+    <color name="ios_bg_end">#E2F2E8</color>
+    <color name="ios_bg_blob_a">#804FE0A8</color>
+    <color name="ios_bg_blob_a_edge">#004FE0A8</color>
+    <color name="ios_bg_blob_b">#6686E04F</color>
+    <color name="ios_bg_blob_b_edge">#0086E04F</color>
+
+    <!-- 自绘控件 -->
+    <color name="ios_switch_on_top">#5BE8B0</color>
+    <color name="ios_switch_on_bottom">#0FA47F</color>
+    <color name="ios_switch_off_top">#F0F4F1</color>
+    <color name="ios_switch_off_bottom">#D5E2DA</color>
+    <color name="ios_thumb_top">#FFFFFF</color>
+    <color name="ios_thumb_mid">#F6FAF8</color>
+    <color name="ios_thumb_bottom">#DCE8E1</color>
+    <color name="ios_slider_track_top">#C4E3EEE8</color>
+    <color name="ios_slider_track_bottom">#8FCFDED6</color>
+    <color name="ios_slider_progress_start">#6BE8B0</color>
+    <color name="ios_slider_progress_end">#0E8F72</color>
+    <color name="ios_segment_track_top">#B8E3EEE8</color>
+    <color name="ios_segment_track_bottom">#80CFDED6</color>
+    <color name="ios_segment_thumb">#FFFFFF</color>
+    <color name="ios_segment_gloss">#78FFFFFF</color>
+    <color name="ios_rim">#96FFFFFF</color>
+
+    <!-- 取色圆点 -->
+    <color name="ios_dot_stroke">#33000000</color>
+    <color name="ios_dot_clear">#E9E9EB</color>
+</resources>

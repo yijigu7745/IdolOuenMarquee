@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 小米小部件规范：根布局需带 @android:id/background 且背景不能为全透明 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FF0B0B10" />
+    <corners android:radius="18dp" />
+</shape>

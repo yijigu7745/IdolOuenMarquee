@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 前台服务（小组件后台渲染 / 灵动岛悬浮窗）及 Android 14+ 服务类型权限 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Android 13+ 通知运行时权限 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 灵动岛悬浮窗（显示在其他应用上层） -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- 小米桌面 requestPinAppWidget 一键添加小组件所需（normal 权限，MIUI 桌面校验） -->
+    <uses-permission android:name="com.miui.home.launcher.permission.INSTALL_WIDGET" />
+    <!-- 桌面快捷方式/小部件一键添加（AOSP 及 MIUI 校验的 normal 权限） -->
+    <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
+
+    <application
+        android:name=".sync.MarqueeApp"
+        android:allowBackup="true"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.QwMarquee">
+
+        <!-- 桌面小组件：走标准 Android AppWidget 通路（不声明 miuiWidget，否则会被归入需审核的小米小部件中心并从安卓小部件列表隐藏） -->
+        <!-- 主界面：桌面入口由下方两个 activity-alias 提供，便于按系统深浅色切换图标资源 -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 桌面入口（浅色模式启用）：图标仍引用 @drawable/ic_launcher，按系统 uiMode 解析 drawable-nodpi / drawable-night-nodpi -->
+        <activity-alias
+            android:name=".ui.MainActivityAliasLight"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/app_name"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 桌面入口（深色模式启用）：与浅色别名交替禁用，切换时让桌面重建图标缓存 -->
+        <activity-alias
+            android:name=".ui.MainActivityAliasDark"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/app_name"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 图标刷新占位组件：仅通过切换启用状态触发 PACKAGE_CHANGED，让桌面重新加载深/浅色图标 -->
+        <receiver
+            android:name=".sync.IconRefreshProbe"
+            android:enabled="false"
+            android:exported="false" />
+
+        <!-- 桌面小组件渲染前台服务：App 从最近任务移除后继续播放 -->
+        <service
+            android:name=".appwidget.MarqueeWidgetService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
+
+        <!-- 灵动岛悬浮窗前台服务 -->
+        <service
+            android:name=".island.DynamicIslandService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
+
+        <!-- ================= 桌面小组件：9 种尺寸 ================= -->
+        <!-- 说明：播放类小部件由前台服务主动刷新，按小米小部件规范不声明曝光刷新、不拆 :widgetProvider 进程 -->
+        <receiver
+            android:name=".appwidget.HomeWidget4x2Provider"
+            android:exported="true"
+            android:label="@string/widget_label_home_desktop">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_4x2" />
+            <meta-data
+                android:name="vivo_widget"
+                android:value="true" />
+            <meta-data
+                android:name="vivoWidgetVersion"
+                android:value="1" />
+            <meta-data
+                android:name="vivo.widget.description"
+                android:value="@string/widget_vivo_desc" />
+        </receiver>
+
+        <receiver
+            android:name=".appwidget.HomeWidget4x1Provider"
+            android:exported="true"
+            android:label="@string/widget_label_home_desktop">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_4x1" />
+            <meta-data
+                android:name="vivo_widget"
+                android:value="true" />
+            <meta-data
+                android:name="vivoWidgetVersion"
+                android:value="1" />
+            <meta-data
+                android:name="vivo.widget.description"
+                android:value="@string/widget_vivo_desc" />
+        </receiver>
+
+        <receiver
+            android:name=".appwidget.HomeWidget1x4Provider"
+            android:exported="true"
+            android:label="@string/widget_label_home_desktop">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_1x4" />
+            <meta-data
+                android:name="vivo_widget"
+                android:value="true" />
+            <meta-data
+                android:name="vivoWidgetVersion"
+                android:value="1" />
+            <meta-data
+                android:name="vivo.widget.description"
+                android:value="@string/widget_vivo_desc" />
+        </receiver>
+
+        <receiver
+            android:name=".appwidget.HomeWidget2x4Provider"
+            android:exported="true"
+            android:label="@string/widget_label_home_desktop">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_2x4" />
+            <meta-data
+                android:name="vivo_widget"
+                android:value="true" />
+            <meta-data
+                android:name="vivoWidgetVersion"
+                android:value="1" />
+            <meta-data
+                android:name="vivo.widget.description"
+                android:value="@string/widget_vivo_desc" />
+        </receiver>
+
+        <receiver
+            android:name=".appwidget.HomeWidget5x3Provider"
+            android:exported="true"
+            android:label="@string/widget_label_home_desktop">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_5x3" />
+            <meta-data
+                android:name="vivo_widget"
+                android:value="true" />
+            <meta-data
+                android:name="vivoWidgetVersion"
+                android:value="1" />
+            <meta-data
+                android:name="vivo.widget.description"
+                android:value="@string/widget_vivo_desc" />
+        </receiver>
+
+        <receiver
+            android:name=".appwidget.HomeWidget3x5Provider"
+            android:exported="true"
+            android:label="@string/widget_label_home_desktop">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_3x5" />
+            <meta-data
+                android:name="vivo_widget"
+                android:value="true" />
+            <meta-data
+                android:name="vivoWidgetVersion"
+                android:value="1" />
+            <meta-data
+                android:name="vivo.widget.description"
+                android:value="@string/widget_vivo_desc" />
+        </receiver>
+
+        <receiver
+            android:name=".appwidget.HomeWidget1x5Provider"
+            android:exported="true"
+            android:label="@string/widget_label_home_desktop">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_1x5" />
+            <meta-data
+                android:name="vivo_widget"
+                android:value="true" />
+            <meta-data
+                android:name="vivoWidgetVersion"
+                android:value="1" />
+            <meta-data
+                android:name="vivo.widget.description"
+                android:value="@string/widget_vivo_desc" />
+        </receiver>
+
+        <receiver
+            android:name=".appwidget.HomeWidget5x1Provider"
+            android:exported="true"
+            android:label="@string/widget_label_home_desktop">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_5x1" />
+            <meta-data
+                android:name="vivo_widget"
+                android:value="true" />
+            <meta-data
+                android:name="vivoWidgetVersion"
+                android:value="1" />
+            <meta-data
+                android:name="vivo.widget.description"
+                android:value="@string/widget_vivo_desc" />
+        </receiver>
+
+        <receiver
+            android:name=".appwidget.HomeWidget4x4Provider"
+            android:exported="true"
+            android:label="@string/widget_label_home_desktop">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_4x4" />
+            <meta-data
+                android:name="vivo_widget"
+                android:value="true" />
+            <meta-data
+                android:name="vivoWidgetVersion"
+                android:value="1" />
+            <meta-data
+                android:name="vivo.widget.description"
+                android:value="@string/widget_vivo_desc" />
+        </receiver>
+
+    </application>
+
+</manifest>

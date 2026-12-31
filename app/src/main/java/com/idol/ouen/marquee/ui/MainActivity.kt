@@ -1,0 +1,727 @@
+package com.idol.ouen.marquee.ui
+
+import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.idol.ouen.core.ui.base.BaseActivity
+import com.idol.ouen.core.ui.ios.IosAlertDialog
+import com.idol.ouen.marquee.R
+import com.idol.ouen.marquee.appwidget.BaseMarqueeWidgetProvider
+import com.idol.ouen.marquee.appwidget.MarqueeWidgetService
+import com.idol.ouen.marquee.appwidget.WidgetRenderer
+import com.idol.ouen.marquee.appwidget.WidgetShape
+import com.idol.ouen.marquee.appwidget.allowedDirections
+import com.idol.ouen.marquee.databinding.ActivityMainBinding
+import com.idol.ouen.marquee.data.MarqueeSlot
+import com.idol.ouen.marquee.data.SlotConfig
+import com.idol.ouen.marquee.mvi.MainPage
+import com.idol.ouen.marquee.mvi.MarqueeEffect
+import com.idol.ouen.marquee.mvi.MarqueeIntent
+import com.idol.ouen.marquee.mvi.MarqueeState
+import com.idol.ouen.marquee.mvi.MarqueeViewModel
+import com.idol.ouen.marquee.mvi.WidgetInstance
+import com.idol.ouen.marquee.notify.MarqueeNotifications
+import com.idol.ouen.marquee.sync.LauncherIconSync
+import com.idol.ouen.marquee.theme.AppTheme
+import com.idol.ouen.marquee.theme.ThemeMode
+import com.idol.ouen.widget.MarqueeConfig
+import com.idol.ouen.widget.ScrollDirection
+import kotlinx.coroutines.launch
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * 主界面：预览页 + 设置页（两个子页签：桌面组件 / 灵动岛）。
+ * 三个跑马灯配置各自独立存储在 [com.idol.ouen.marquee.data.ConfigStore] 中。
+ */
+class MainActivity : BaseActivity<ActivityMainBinding>() {
+
+    private val vm: MarqueeViewModel by viewModels()
+
+    override val bindingInflater: (android.view.LayoutInflater) -> ActivityMainBinding
+        get() = ActivityMainBinding::inflate
+
+    private lateinit var previewEditor: SlotEditorController
+    private lateinit var widgetEditor: SlotEditorController
+    private lateinit var islandEditor: SlotEditorController
+
+    private val widgetSizeChips = linkedMapOf<String, TextView>()
+    private val widgetInstanceChips = linkedMapOf<Int, TextView>()
+    private var renderedWidgetInstances: List<WidgetInstance>? = null
+
+    private lateinit var previewSolidColors: ColorPaletteRow
+    private lateinit var previewGradientStart: ColorPaletteRow
+    private lateinit var previewGradientEnd: ColorPaletteRow
+    private lateinit var widgetBgColors: ColorPaletteRow
+    private lateinit var islandBgColors: ColorPaletteRow
+
+    private var controlsBaseBottomMargin = 0
+    private var previewScrollBaseBottom = 0
+    private var settingsContentBaseBottom = 0
+    private var tabMarginStart = 0
+    private var tabMarginEnd = 0
+    private var tabMarginBottom = 0
+    private var fabBaseBottomMargin = 0
+    private var tabBarSpacePx = 0
+
+    private var pendingIslandEnable = false
+    private var lastFullscreen = false
+    private var lifecycleStarted = false
+    private var lastPreviewBitmap: Bitmap? = null
+
+    private val pickImage =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri ?: return@registerForActivityResult
+            runCatching {
+                contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            vm.dispatch(MarqueeIntent.BackgroundPicked(uri))
+        }
+
+    private val requestNotificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        MarqueeNotifications.ensureChannels(this)
+        requestNotificationPermissionIfNeeded()
+        bindViews()
+        setupEdgeToEdge()
+        setupNavigation()
+        setupSettingsPanels()
+        setupPreviewControls()
+        setupIslandControls()
+        observeMvi()
+        handleWidgetIntent(intent)
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (vm.state.value.fullscreen) {
+                    vm.dispatch(MarqueeIntent.ExitFullscreen)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWidgetIntent(intent)
+    }
+
+    /** 从桌面小组件点击进入时，按 intent 携带的 appWidgetId 定位实例配置 */
+    private fun handleWidgetIntent(intent: Intent?) {
+        val id = intent?.getIntExtra(
+            BaseMarqueeWidgetProvider.EXTRA_WIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            vm.openWidgetFromIntent(id)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 回到前台时对账系统深浅色：补偿进程不在时错过的切换与未成功的图标刷新
+        LauncherIconSync.syncIfNeeded(this)
+        vm.reloadFromStore()
+        if (pendingIslandEnable) {
+            pendingIslandEnable = false
+            if (Settings.canDrawOverlays(this)) {
+                vm.dispatch(MarqueeIntent.IslandEnabledChanged(true))
+            } else {
+                binding.pageSettings.islandEnableSwitch.setChecked(false)
+            }
+        }
+        if (WidgetRenderer.hasAnyWidget(this)) {
+            MarqueeWidgetService.requestRefresh(this)
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // 兜底：Android 17 起部分配置变更默认不再重建 Activity，改为回调 onConfigurationChanged
+        LauncherIconSync.syncIfNeeded(this, newConfig)
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            runCatching { requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        }
+    }
+
+    private fun bindViews() {
+        binding.pagePreview.previewCard.apply {
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+        }
+
+        previewEditor = SlotEditorController(
+            activity = this,
+            binding = binding.pagePreview.previewEditor,
+            slot = MarqueeSlot.PREVIEW,
+            vm = vm,
+            showFps = false,
+            directionProvider = { ScrollDirection.entries.toList() }
+        )
+
+        widgetEditor = SlotEditorController(
+            activity = this,
+            binding = binding.pageSettings.widgetEditor,
+            slot = MarqueeSlot.WIDGET,
+            vm = vm,
+            showFps = true,
+            directionProvider = { cfg ->
+                allowedDirections(WidgetShape.fromKey(cfg.widgetShapeKey).aspect)
+            },
+            hintProvider = { cfg -> widgetDirectionHint(WidgetShape.fromKey(cfg.widgetShapeKey)) }
+        )
+
+        islandEditor = SlotEditorController(
+            activity = this,
+            binding = binding.pageSettings.islandEditor,
+            slot = MarqueeSlot.ISLAND,
+            vm = vm,
+            showFps = false,
+            directionProvider = { listOf(ScrollDirection.LEFT, ScrollDirection.RIGHT) }
+        )
+    }
+
+    private fun widgetDirectionHint(shape: WidgetShape): String = when (shape.aspect) {
+        com.idol.ouen.marquee.appwidget.WidgetAspect.WIDE ->
+            "当前尺寸 ${shape.label}：宽度大于高度，滚动方向可选向左 / 向右"
+        com.idol.ouen.marquee.appwidget.WidgetAspect.TALL ->
+            "当前尺寸 ${shape.label}：宽度小于高度，滚动方向默认为竖屏"
+        com.idol.ouen.marquee.appwidget.WidgetAspect.SQUARE ->
+            "当前尺寸 ${shape.label}：宽度等于高度，滚动方向可选向左 / 向右 / 竖屏"
+    }
+
+    /**
+     * 全面屏沉浸式避让：页面内容延伸到系统栏/挖孔下方，再按 WindowInsets 给关键区域留白。
+     * 底部额外留出悬浮页签栏的高度，避免内容被页签遮挡。
+     */
+    private fun setupEdgeToEdge() {
+        controlsBaseBottomMargin =
+            (binding.fullscreenControls.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
+        previewScrollBaseBottom = binding.pagePreview.previewScrollContent.paddingBottom
+        settingsContentBaseBottom = binding.pageSettings.settingsContent.paddingBottom
+        tabBarSpacePx = (80 * resources.displayMetrics.density).toInt()
+
+        (binding.tabBar.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            tabMarginStart = marginStart
+            tabMarginEnd = marginEnd
+            tabMarginBottom = bottomMargin
+        }
+        fabBaseBottomMargin =
+            (binding.islandRefreshFab.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val safe = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.mandatorySystemGestures()
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+
+            val previewRoot = binding.pagePreview.root
+            previewRoot.setPadding(safe.left, safe.top, safe.right, ime.bottom)
+            binding.pagePreview.previewScrollContent.setPadding(
+                binding.pagePreview.previewScrollContent.paddingLeft,
+                binding.pagePreview.previewScrollContent.paddingTop,
+                binding.pagePreview.previewScrollContent.paddingRight,
+                previewScrollBaseBottom + safe.bottom + tabBarSpacePx
+            )
+
+            val settingsRoot = binding.pageSettings.root
+            settingsRoot.setPadding(safe.left, safe.top, safe.right, ime.bottom)
+            binding.pageSettings.settingsContent.setPadding(
+                binding.pageSettings.settingsContent.paddingLeft,
+                binding.pageSettings.settingsContent.paddingTop,
+                binding.pageSettings.settingsContent.paddingRight,
+                settingsContentBaseBottom + safe.bottom + tabBarSpacePx
+            )
+
+            (binding.tabBar.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                marginStart = tabMarginStart + safe.left
+                marginEnd = tabMarginEnd + safe.right
+                bottomMargin = tabMarginBottom + safe.bottom
+            }
+            binding.tabBar.requestLayout()
+
+            (binding.islandRefreshFab.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                marginEnd = (20 * resources.displayMetrics.density).toInt() + safe.right
+                bottomMargin = fabBaseBottomMargin + safe.bottom
+            }
+            binding.islandRefreshFab.requestLayout()
+
+            (binding.fullscreenControls.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                marginStart = safe.left
+                marginEnd = safe.right
+                bottomMargin = controlsBaseBottomMargin + safe.bottom
+            }
+            binding.fullscreenControls.requestLayout()
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.requestApplyInsets(binding.root)
+    }
+
+    private fun setupNavigation() {
+        binding.tabPreview.setOnClickListener { vm.dispatch(MarqueeIntent.PageSelected(MainPage.PREVIEW)) }
+        binding.tabSettings.setOnClickListener { vm.dispatch(MarqueeIntent.PageSelected(MainPage.SETTINGS)) }
+        binding.pageSettings.settingsSegment.setItems(MarqueeSlot.settingsSlots.map { it.label }) { idx ->
+            vm.dispatch(MarqueeIntent.SettingsTabSelected(MarqueeSlot.settingsSlots[idx]))
+        }
+        // 顶部主题模式：跟随系统 / 浅色 / 深色
+        binding.pageSettings.themeModeSegment.setItems(
+            ThemeMode.entries.map { it.label },
+            AppTheme.current(this).ordinal
+        ) { idx ->
+            val mode = ThemeMode.entries[idx]
+            if (mode != AppTheme.current(this)) {
+                AppTheme.setMode(this, mode)
+            }
+        }
+    }
+
+    private fun setupSettingsPanels() {
+        val density = resources.displayMetrics.density
+
+        // 桌面组件：9 种尺寸选择（3 列网格）
+        WidgetShape.homeShapes.chunked(3).forEach { rowShapes ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (4 * density).toInt() }
+            }
+            rowShapes.forEach { shape ->
+                val chip = TextView(this).apply {
+                    text = shape.label
+                    gravity = Gravity.CENTER
+                    textSize = 14f
+                    setPadding(0, (10 * density).toInt(), 0, (10 * density).toInt())
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        .apply {
+                            marginStart = (4 * density).toInt()
+                            marginEnd = (4 * density).toInt()
+                        }
+                    setOnClickListener { vm.dispatch(MarqueeIntent.WidgetShapeSelected(shape.key)) }
+                }
+                widgetSizeChips[shape.key] = chip
+                row.addView(chip)
+            }
+            binding.pageSettings.widgetSizeContainer.addView(row)
+        }
+
+        binding.pageSettings.widgetPlaySwitch.setOnCheckedChangeListener {
+            vm.dispatch(MarqueeIntent.PlayToggled(MarqueeSlot.WIDGET))
+        }
+
+        binding.pageSettings.addWidgetButton.setOnClickListener {
+            val shape = WidgetShape.fromKey(vm.state.value.widgetAddShapeKey)
+            WidgetPinHelper.pinHome(this, shape)
+        }
+
+        // 桌面组件背景颜色（含透明预设，自定义支持透明度）
+        widgetBgColors = ColorPaletteRow(
+            activity = this,
+            container = binding.pageSettings.widgetBgColorRow,
+            presets = ColorPaletteRow.WIDGET_BG_PRESETS,
+            preserveAlpha = false,
+            showAlphaInPicker = true,
+            pickerTitle = "自定义组件背景颜色"
+        ) { color -> vm.dispatch(MarqueeIntent.WidgetBgColorChanged(color)) }
+
+        // 灵动岛背景色预设 + 自定义颜色（透明度由上方滑杆单独控制）
+        islandBgColors = ColorPaletteRow(
+            activity = this,
+            container = binding.pageSettings.islandColorRow,
+            presets = ColorPaletteRow.ISLAND_BG_PRESETS,
+            preserveAlpha = true,
+            showAlphaInPicker = false,
+            pickerTitle = "自定义灵动岛背景颜色"
+        ) { color -> vm.dispatch(MarqueeIntent.IslandBgColorChanged(color)) }
+    }
+
+    private fun setupPreviewControls() {
+        binding.pagePreview.playSwitch.setOnCheckedChangeListener {
+            vm.dispatch(MarqueeIntent.PlayToggled(MarqueeSlot.PREVIEW))
+        }
+        binding.pagePreview.pickBgButton.setOnClickListener {
+            IosAlertDialog.show(
+                context = this,
+                title = "允许访问本机图片",
+                message = "跑马灯需要读取你选择的图片作为背景，仅访问你主动选中的图片，不会扫描其他文件。",
+                confirmText = "允许",
+                cancelText = "不允许"
+            ) {
+                pickImage.launch(arrayOf("image/*"))
+            }
+        }
+        binding.pagePreview.clearBgButton.setOnClickListener {
+            vm.dispatch(MarqueeIntent.ClearBackground)
+        }
+        val previewBgTypes = listOf(SlotConfig.BG_IMAGE, SlotConfig.BG_SOLID, SlotConfig.BG_GRADIENT)
+        binding.pagePreview.previewBgSegment.setItems(listOf("图片", "纯色", "渐变")) { idx ->
+            vm.dispatch(MarqueeIntent.PreviewBgTypeChanged(previewBgTypes[idx]))
+        }
+        previewSolidColors = ColorPaletteRow(
+            activity = this,
+            container = binding.pagePreview.previewSolidColorRow,
+            presets = ColorPaletteRow.TEXT_PRESETS,
+            preserveAlpha = false,
+            showAlphaInPicker = false,
+            pickerTitle = "自定义纯色背景"
+        ) { color -> vm.dispatch(MarqueeIntent.PreviewBgSolidColorChanged(color)) }
+        previewGradientStart = ColorPaletteRow(
+            activity = this,
+            container = binding.pagePreview.previewGradientStartRow,
+            presets = ColorPaletteRow.TEXT_PRESETS,
+            preserveAlpha = false,
+            showAlphaInPicker = false,
+            pickerTitle = "自定义渐变起始颜色"
+        ) { color -> vm.dispatch(MarqueeIntent.PreviewGradientStartChanged(color)) }
+        previewGradientEnd = ColorPaletteRow(
+            activity = this,
+            container = binding.pagePreview.previewGradientEndRow,
+            presets = ColorPaletteRow.TEXT_PRESETS,
+            preserveAlpha = false,
+            showAlphaInPicker = false,
+            pickerTitle = "自定义渐变结束颜色"
+        ) { color -> vm.dispatch(MarqueeIntent.PreviewGradientEndChanged(color)) }
+
+        val gradientAngles = listOf(0, 90, 135)
+        binding.pagePreview.previewGradientAngleSegment.setItems(listOf("横向", "纵向", "对角线")) { idx ->
+            vm.dispatch(MarqueeIntent.PreviewGradientAngleChanged(gradientAngles[idx]))
+        }
+
+        binding.pagePreview.fullscreenButton.setOnClickListener {
+            vm.dispatch(MarqueeIntent.EnterFullscreen)
+        }
+        binding.exitButton.setOnClickListener { vm.dispatch(MarqueeIntent.ExitFullscreen) }
+        binding.playButton.setOnClickListener {
+            vm.dispatch(MarqueeIntent.PlayToggled(MarqueeSlot.PREVIEW))
+        }
+        binding.lockButton.setOnClickListener { vm.dispatch(MarqueeIntent.PreviewLockToggled) }
+    }
+
+    private fun setupIslandControls() {
+        val ps = binding.pageSettings
+        ps.islandEnableSwitch.setOnCheckedChangeListener { enabled ->
+            handleIslandEnableToggle(enabled)
+        }
+        ps.islandLockSwitch.setOnCheckedChangeListener { locked ->
+            vm.dispatch(MarqueeIntent.IslandLockedChanged(locked))
+        }
+        ps.islandAlphaSlider.setRange(0f, 255f, 204f) { value ->
+            vm.dispatch(MarqueeIntent.IslandBgAlphaChanged(value.roundToInt()))
+        }
+        binding.islandRefreshFab.setOnClickListener {
+            vm.dispatch(MarqueeIntent.IslandRefreshRequested)
+        }
+    }
+
+    private fun handleIslandEnableToggle(enabled: Boolean) {
+        if (!enabled) {
+            pendingIslandEnable = false
+            vm.dispatch(MarqueeIntent.IslandEnabledChanged(false))
+            return
+        }
+        if (Settings.canDrawOverlays(this)) {
+            pendingIslandEnable = false
+            vm.dispatch(MarqueeIntent.IslandEnabledChanged(true))
+        } else {
+            pendingIslandEnable = true
+            binding.pageSettings.islandEnableSwitch.setChecked(false)
+            IosAlertDialog.show(
+                context = this,
+                title = "允许显示在其他应用上层",
+                message = "灵动岛需要悬浮显示在桌面与其他应用之上，请授予“显示在其他应用上层”权限。",
+                confirmText = "去授权",
+                cancelText = "取消"
+            ) {
+                runCatching {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:$packageName")
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeMvi() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { vm.state.collect { render(it) } }
+                launch {
+                    vm.effects.collect { effect ->
+                        when (effect) {
+                            is MarqueeEffect.ShowMessage ->
+                                Toast.makeText(this@MainActivity, effect.message, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** State -> UI，唯一渲染出口 */
+    private fun render(state: MarqueeState) {
+        renderNavigation(state)
+        renderPreview(state)
+        renderSettingsEditors(state)
+        renderIslandControls(state)
+    }
+
+    private fun renderNavigation(state: MarqueeState) {
+        binding.pagePreview.root.isVisible = !state.fullscreen && state.page == MainPage.PREVIEW
+        binding.pageSettings.root.isVisible = !state.fullscreen && state.page == MainPage.SETTINGS
+        binding.tabBar.isVisible = !state.fullscreen
+        binding.fullscreenContainer.isVisible = state.fullscreen
+
+        if (state.fullscreen != lastFullscreen) {
+            lastFullscreen = state.fullscreen
+            applyFullscreenSystemBars(state.fullscreen)
+        }
+
+        val previewSelected = state.page == MainPage.PREVIEW
+        styleTab(binding.tabPreview, binding.tabPreviewIcon, binding.tabPreviewLabel, previewSelected)
+        styleTab(binding.tabSettings, binding.tabSettingsIcon, binding.tabSettingsLabel, !previewSelected)
+
+        val tabs = MarqueeSlot.settingsSlots
+        binding.pageSettings.settingsSegment.setSelected(tabs.indexOf(state.settingsTab).coerceAtLeast(0))
+        binding.pageSettings.widgetPanel.isVisible = state.settingsTab == MarqueeSlot.WIDGET
+        binding.pageSettings.islandPanel.isVisible = state.settingsTab == MarqueeSlot.ISLAND
+        binding.islandRefreshFab.isVisible = !state.fullscreen &&
+            state.page == MainPage.SETTINGS &&
+            state.settingsTab == MarqueeSlot.ISLAND
+    }
+
+    private fun styleTab(tab: View, icon: ImageView, label: TextView, selected: Boolean) {
+        tab.setBackgroundResource(
+            if (selected) R.drawable.bg_tab_item_on else R.drawable.bg_tab_item_off
+        )
+        val color = getColor(
+            if (selected) com.idol.ouen.core.R.color.ios_on_primary
+            else com.idol.ouen.core.R.color.ios_secondary
+        )
+        icon.imageTintList = ColorStateList.valueOf(color)
+        label.setTextColor(color)
+    }
+
+    private fun renderPreview(state: MarqueeState) {
+        val pp = binding.pagePreview
+        val cfg = state.config(MarqueeSlot.PREVIEW)
+        previewEditor.render(cfg)
+        pp.playSwitch.setChecked(cfg.playing)
+
+        val isImageBg = cfg.bgType == SlotConfig.BG_IMAGE
+        val bg = if (isImageBg) state.previewBackground else null
+        val marqueeCfg: MarqueeConfig = cfg.toMarqueeConfig().copy(background = bg)
+        val cardHeight = pp.previewCard.height
+        val maxSp = if (cardHeight > 0) cardHeight / resources.displayMetrics.scaledDensity
+        else cfg.textSizeSp
+        pp.previewMarquee.render(marqueeCfg.copy(textSizeSp = min(cfg.textSizeSp, maxSp)))
+        binding.fullscreenMarquee.render(marqueeCfg)
+
+        val bgTypes = listOf(SlotConfig.BG_IMAGE, SlotConfig.BG_SOLID, SlotConfig.BG_GRADIENT)
+        pp.previewBgSegment.setSelected(bgTypes.indexOf(cfg.bgType).coerceAtLeast(0))
+        pp.previewImageSection.visibility = if (isImageBg) View.VISIBLE else View.GONE
+        pp.previewSolidSection.visibility =
+            if (cfg.bgType == SlotConfig.BG_SOLID) View.VISIBLE else View.GONE
+        pp.previewGradientSection.visibility =
+            if (cfg.bgType == SlotConfig.BG_GRADIENT) View.VISIBLE else View.GONE
+        previewSolidColors.render(cfg.bgSolidColor)
+        previewGradientStart.render(cfg.bgGradientStart)
+        previewGradientEnd.render(cfg.bgGradientEnd)
+        val angles = listOf(0, 90, 135)
+        pp.previewGradientAngleSegment.setSelected(angles.indexOf(cfg.bgGradientAngle).coerceAtLeast(0))
+
+        if (bg !== lastPreviewBitmap) {
+            lastPreviewBitmap = bg
+            if (bg != null) {
+                pp.bgThumb.visibility = View.VISIBLE
+                pp.bgThumb.setImageBitmap(bg)
+            } else {
+                pp.bgThumb.visibility = View.GONE
+                pp.bgThumb.setImageDrawable(null)
+            }
+        }
+        pp.clearBgButton.isEnabled = cfg.backgroundUri != null
+        pp.clearBgButton.alpha = if (cfg.backgroundUri != null) 1f else 0.4f
+
+        binding.exitButton.visibility = if (state.previewLocked) View.GONE else View.VISIBLE
+        binding.lockButton.setImageResource(
+            if (state.previewLocked) R.drawable.ic_lock else R.drawable.ic_unlock
+        )
+        binding.playButton.setImageResource(
+            if (cfg.playing) R.drawable.ic_pause else R.drawable.ic_play
+        )
+    }
+
+    private fun renderSettingsEditors(state: MarqueeState) {
+        val widgetCfg = state.config(MarqueeSlot.WIDGET)
+        val islandCfg = state.config(MarqueeSlot.ISLAND)
+
+        widgetEditor.render(widgetCfg)
+        islandEditor.render(islandCfg)
+
+        val ps = binding.pageSettings
+        renderWidgetInstances(state)
+
+        val addShape = WidgetShape.fromKey(state.widgetAddShapeKey)
+        widgetSizeChips.forEach { (key, chip) ->
+            val on = key == addShape.key
+            chip.setBackgroundResource(
+                if (on) R.drawable.bg_chip_on else R.drawable.bg_chip_off
+            )
+            chip.setTextColor(
+                getColor(
+                    if (on) com.idol.ouen.core.R.color.ios_on_primary
+                    else com.idol.ouen.core.R.color.ios_label
+                )
+            )
+        }
+        ps.widgetSizeHint.text = "选择要添加到桌面的组件尺寸：当前 ${addShape.label}"
+        ps.addWidgetButton.text = "添加到桌面（${addShape.label}）"
+        ps.widgetPlaySwitch.setChecked(widgetCfg.playing)
+        widgetBgColors.render(widgetCfg.widgetBgColor)
+    }
+
+    /** 渲染桌面组件实例列表与当前编辑对象提示，实例间按 appWidgetId 区分 */
+    private fun renderWidgetInstances(state: MarqueeState) {
+        val ps = binding.pageSettings
+        if (state.widgetInstances != renderedWidgetInstances) {
+            renderedWidgetInstances = state.widgetInstances
+            ps.widgetInstanceRow.removeAllViews()
+            widgetInstanceChips.clear()
+            val density = resources.displayMetrics.density
+            state.widgetInstances.forEach { inst ->
+                val shape = WidgetShape.fromKey(inst.shapeKey)
+                val chip = TextView(this).apply {
+                    text = "${shape.label} · #${inst.widgetId}"
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    setPadding(
+                        (12 * density).toInt(),
+                        (8 * density).toInt(),
+                        (12 * density).toInt(),
+                        (8 * density).toInt()
+                    )
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { marginEnd = (8 * density).toInt() }
+                    setOnClickListener { vm.dispatch(MarqueeIntent.WidgetSelected(inst.widgetId)) }
+                }
+                widgetInstanceChips[inst.widgetId] = chip
+                ps.widgetInstanceRow.addView(chip)
+            }
+        }
+        widgetInstanceChips.forEach { (id, chip) ->
+            val on = id == state.selectedWidgetId
+            chip.setBackgroundResource(if (on) R.drawable.bg_chip_on else R.drawable.bg_chip_off)
+            chip.setTextColor(
+                getColor(
+                    if (on) com.idol.ouen.core.R.color.ios_on_primary
+                    else com.idol.ouen.core.R.color.ios_label
+                )
+            )
+        }
+        val hasInstances = state.widgetInstances.isNotEmpty()
+        ps.widgetInstanceRow.isVisible = hasInstances
+        ps.widgetInstanceHint.text = when {
+            !hasInstances ->
+                "当前桌面还没有小组件：以下为默认模板，添加小组件后每个组件可独立设置。"
+            state.selectedWidgetId == null ->
+                "当前编辑：默认模板（仅影响之后新添加的小组件）"
+            else -> {
+                val shape = state.widgetInstances
+                    .firstOrNull { it.widgetId == state.selectedWidgetId }
+                    ?.let { WidgetShape.fromKey(it.shapeKey).label }
+                    ?: ""
+                "当前编辑：桌面组件 #${state.selectedWidgetId}（$shape），修改只保存到该组件。"
+            }
+        }
+    }
+
+    private fun renderIslandControls(state: MarqueeState) {
+        val ps = binding.pageSettings
+        val cfg = state.config(MarqueeSlot.ISLAND)
+        ps.islandEnableSwitch.setChecked(cfg.islandEnabled)
+        ps.islandLockSwitch.setChecked(cfg.islandLocked)
+        ps.islandLockSwitch.alpha = if (cfg.islandEnabled) 1f else 0.5f
+
+        ps.islandLockHint.text = if (cfg.islandLocked) {
+            "已锁定：点击灵动岛会穿透到下方区域，位置已固定。"
+        } else {
+            "未锁定：可上下拖动灵动岛；锁定后点击穿透并固定位置。"
+        }
+
+        val alpha = Color.alpha(cfg.islandBgColor)
+        ps.islandAlphaSlider.setValue(alpha.toFloat())
+        ps.islandAlphaValue.text = "${(alpha / 2.55f).roundToInt()}%"
+        islandBgColors.render(cfg.islandBgColor)
+    }
+
+    private fun applyFullscreenSystemBars(fullscreen: Boolean) {
+        if (fullscreen) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                hide(WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                show(WindowInsetsCompat.Type.systemBars())
+                val light = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) !=
+                    Configuration.UI_MODE_NIGHT_YES
+                isAppearanceLightStatusBars = light
+                isAppearanceLightNavigationBars = light
+            }
+        }
+    }
+}

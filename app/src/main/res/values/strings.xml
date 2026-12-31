@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">i应援</string>
+
+    <string name="widget_marquee_desc">跑马灯画面</string>
+    <string name="widget_toggle_desc">播放或暂停跑马灯</string>
+
+    <string name="widget_label_home">跑马灯 %1$s</string>
+    <string name="widget_desc_home">桌面上滚动的跑马灯文字</string>
+    <string name="widget_label_home_desktop">桌面跑马灯</string>
+
+    <!-- vivo 原子组件描述（vivo.widget.description） -->
+    <string name="widget_vivo_desc">跑马灯文字动态滚动播放</string>
+
+    <string name="color_picker_confirm">确定</string>
+    <string name="color_picker_cancel">取消</string>
+</resources>

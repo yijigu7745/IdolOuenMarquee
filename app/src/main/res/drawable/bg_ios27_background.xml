@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 主题背景：柔和流光渐变 + 玻璃光斑（浅色=冷色绿调，深色=黑底暖色霓虹，随主题自动切换） -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient
+                android:angle="315"
+                android:centerColor="@color/ios_bg_center"
+                android:endColor="@color/ios_bg_end"
+                android:startColor="@color/ios_bg_start" />
+        </shape>
+    </item>
+    <item
+        android:width="320dp"
+        android:height="320dp"
+        android:gravity="top|end"
+        android:top="-80dp"
+        android:right="-70dp">
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="160dp"
+                android:startColor="@color/ios_bg_blob_a"
+                android:endColor="@color/ios_bg_blob_a_edge" />
+        </shape>
+    </item>
+    <item
+        android:width="340dp"
+        android:height="340dp"
+        android:gravity="bottom|start"
+        android:bottom="-120dp"
+        android:left="-100dp">
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="170dp"
+                android:startColor="@color/ios_bg_blob_b"
+                android:endColor="@color/ios_bg_blob_b_edge" />
+        </shape>
+    </item>
+</layer-list>

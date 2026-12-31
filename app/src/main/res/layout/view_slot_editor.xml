@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 单个跑马灯槽位的通用配置编辑器（三个槽位复用同一布局） -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/editorRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- 文本 -->
+    <LinearLayout style="@style/IosCard">
+
+        <TextView
+            style="@style/IosCardTitle"
+            android:text="文本" />
+
+        <EditText
+            android:id="@+id/textInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_input"
+            android:hint="输入跑马灯文字"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:maxLines="2"
+            android:padding="12dp"
+            android:textColor="@color/ios_label"
+            android:textColorHint="@color/ios_secondary"
+            android:textSize="16sp" />
+
+        <LinearLayout
+            android:id="@+id/fontRow"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_row_ripple"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <TextView
+                style="@style/IosRowLabel"
+                android:text="字体" />
+
+            <TextView
+                android:id="@+id/fontValue"
+                style="@style/IosRowValue"
+                tools:text="系统默认" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="›"
+                android:textColor="@color/ios_secondary"
+                android:textSize="22sp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/IosRow">
+
+            <TextView
+                style="@style/IosRowLabel"
+                android:text="文字大小" />
+
+            <TextView
+                android:id="@+id/sizeValue"
+                style="@style/IosRowValue"
+                tools:text="48 sp" />
+        </LinearLayout>
+
+        <com.idol.ouen.core.ui.ios.IosSlider
+            android:id="@+id/sizeSlider"
+            android:layout_width="match_parent"
+            android:layout_height="40dp" />
+    </LinearLayout>
+
+    <!-- 文字风格 -->
+    <LinearLayout style="@style/IosCard">
+
+        <TextView
+            style="@style/IosCardTitle"
+            android:text="文字风格（可多选）" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/chipBold"
+                style="@style/IosChip"
+                android:text="粗体" />
+
+            <TextView
+                android:id="@+id/chipItalic"
+                style="@style/IosChip"
+                android:text="斜体" />
+
+            <TextView
+                android:id="@+id/chipStroke"
+                style="@style/IosChip"
+                android:text="描边" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/chipShadow"
+                style="@style/IosChip"
+                android:text="投影" />
+
+            <TextView
+                android:id="@+id/chipNeon"
+                style="@style/IosChip"
+                android:text="霓虹发光" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 文字颜色 -->
+    <LinearLayout style="@style/IosCard">
+
+        <TextView
+            style="@style/IosCardTitle"
+            android:text="文字颜色" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/colorRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp" />
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- 滚动 -->
+    <LinearLayout style="@style/IosCard">
+
+        <TextView
+            style="@style/IosCardTitle"
+            android:text="滚动" />
+
+        <com.idol.ouen.core.ui.ios.IosSegmentedControl
+            android:id="@+id/directionSegment"
+            android:layout_width="match_parent"
+            android:layout_height="36dp" />
+
+        <TextView
+            android:id="@+id/directionHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/ios_secondary"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:text="宽度大于高度：可选向左 / 向右"
+            tools:visibility="visible" />
+
+        <LinearLayout style="@style/IosRow">
+
+            <TextView
+                style="@style/IosRowLabel"
+                android:text="滚动速度" />
+
+            <TextView
+                android:id="@+id/speedValue"
+                style="@style/IosRowValue"
+                tools:text="1.0x" />
+        </LinearLayout>
+
+        <com.idol.ouen.core.ui.ios.IosSlider
+            android:id="@+id/speedSlider"
+            android:layout_width="match_parent"
+            android:layout_height="40dp" />
+
+        <!-- 桌面组件帧率：15~30 帧，步进 5 帧 -->
+        <LinearLayout
+            android:id="@+id/fpsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <LinearLayout style="@style/IosRow">
+
+                <TextView
+                    style="@style/IosRowLabel"
+                    android:text="帧率（15–30 帧，步进 5）" />
+
+                <TextView
+                    android:id="@+id/fpsValue"
+                    style="@style/IosRowValue"
+                    tools:text="20 fps" />
+            </LinearLayout>
+
+            <com.idol.ouen.core.ui.ios.IosSlider
+                android:id="@+id/fpsSlider"
+                android:layout_width="match_parent"
+                android:layout_height="40dp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
