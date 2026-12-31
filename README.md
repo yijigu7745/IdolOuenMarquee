@@ -28,16 +28,17 @@ iOS 27 Liquid Glass 风格的 Android 应援跑马灯 App，严格 MVI 架构 + 
 
 - 主界面底部悬浮玻璃页签栏：**预览页**（原主界面全部内容）/ **设置页**
 - 设置页顶部：标题行右侧主题模式切换（跟随系统 / 浅色 / 深色）+ 下方 `IosSegmentedControl` 两个子页签：**桌面组件** / **灵动岛**
-- 三个跑马灯槽位（预览、桌面组件、灵动岛）**各自独立存储**：`SharedPreferences` 文件 `marquee_slot_{preview|widget|island}.xml`，`SlotConfig` 以 JSON 序列化；当前页签 / 子页签存 `marquee_ui_state.xml`；首次启动 `ConfigStore.ensureAllStored()` 补齐默认配置并清理旧版 `marquee_slot_negative` 遗留存储
+- 三个跑马灯槽位（预览、桌面组件、灵动岛）**各自独立存储**：`SharedPreferences` 文件 `marquee_slot_{preview|widget|island}.xml`，`SlotConfig` 以 JSON 序列化；其中 `marquee_slot_widget.xml` 仅作为新添加桌面小组件的默认模板，**每个已添加的桌面小组件实例按 `appWidgetId` 独立存储在 `marquee_widget_<appWidgetId>.xml`**（实例配置含各自的文字/颜色/帧率/背景与 `playing` 播放状态，同尺寸多实例也完全隔离），删除组件时同步清理其配置；当前页签 / 子页签 / 选中的组件实例存 `marquee_ui_state.xml`；首次启动 `ConfigStore.ensureAllStored()` 补齐默认配置并清理旧版 `marquee_slot_negative` 遗留存储
 
 ## 桌面小组件
 
 - 9 种尺寸：4x2、4x1、1x4、2x4、5x3、3x5、1x5、5x1、4x4（对应 9 个 `AppWidgetProvider`，`resizeMode="none"`）
 - 滚动方向按实际宽高判定：宽 > 高 → 向左 / 向右；宽 < 高 → 仅竖屏；宽 = 高（±2px 容差）→ 向左 / 向右 / 竖屏；在 `onAppWidgetOptionsChanged` 时随尺寸重算
 - 帧率 15–30，步进 5（`SlotConfig.normalizeFrameRate` 四舍五入到 5 的倍数）
-- 离屏渲染前台服务 `MarqueeWidgetService`：`HandlerThread` + `Handler.postDelayed` 按 fps 节拍绘制 `MarqueeFrameRenderer` 帧（Bitmap 像素上限 60,000 控制 Binder 体积），主线程 `AppWidgetManager.updateAppWidget`；`START_STICKY` + `stopWithTask="false"` + `onTaskRemoved` 空实现，App 从最近任务移除后仍持续播放
+- 离屏渲染前台服务 `MarqueeWidgetService`：`HandlerThread` + `Handler.postDelayed` 按**每个实例各自的帧率与 `playing` 状态**独立调度绘制 `MarqueeFrameRenderer` 帧（Bitmap 像素上限 60,000 控制 Binder 体积），主线程 `AppWidgetManager.updateAppWidget`；`START_STICKY` + `stopWithTask="false"` + `onTaskRemoved` 空实现，App 从最近任务移除后仍持续播放
 - 文字大小 = 较窄边高度（`(min(w,h) - 2×5dp)`），内容区距组件边界 5dp
-- 组件右下角播放/暂停按钮：点击发 `ACTION_TOGGLE_PLAY` 广播，Provider 翻转该槽位 `playing` 并刷新，服务据 `playing` 暂停推进
+- 每个实例的配置与播放状态按 `appWidgetId` 独立读写：组件右下角播放/暂停按钮发携带 `widget_id` 的 `ACTION_TOGGLE_PLAY` 广播，Provider 仅翻转该实例的 `playing` 并刷新；点击组件画面通过 PendingIntent 携带 `widget_id` 打开 App，设置页自动定位并展示该实例配置（「桌面组件」页提供实例标签切换、播放开关，所有编辑仅保存到当前选中实例；无组件时编辑默认模板）
+- 组件右下角播放/暂停按钮：点击发 `ACTION_TOGGLE_PLAY` 广播，Provider 翻转该实例 `playing` 并刷新，服务据该实例 `playing` 暂停推进，不影响其他实例
 - 桌面组件背景颜色（`SlotConfig.widgetBgColor`，默认 `#0B0B10`）：设置页提供「透」完全透明预设 + 纯色预设 + 自定义颜色/透明度滑杆；渲染时底色含 alpha 传给 `MarqueeFrameRenderer.draw`，`RemoteViews` 将根布局 `@android:id/background` 设为透明，透明时仅显示滚动文字与右下角控制按钮
 - 桌面「添加到桌面（当前尺寸）」走 `AppWidgetManager.requestPinAppWidget`（API 26+），不支持时 Toast 引导到系统小组件列表
 
