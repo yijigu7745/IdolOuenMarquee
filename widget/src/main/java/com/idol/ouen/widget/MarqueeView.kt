@@ -1,12 +1,15 @@
 package com.idol.ouen.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.LinearGradient
+import android.graphics.RadialGradient
+import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
 import android.util.AttributeSet
@@ -33,7 +36,9 @@ data class MarqueeConfig(
     val backgroundGradientStart: Int? = null,
     val backgroundGradientEnd: Int? = null,
     /** 渐变方向：0 横向（左→右）/ 90 纵向（上→下）/ 其他按左上→右下对角线 */
-    val backgroundGradientAngle: Int = 135
+    val backgroundGradientAngle: Int = 135,
+    /** 液态玻璃背景（iOS 27 流光玻璃质感）：优先级在渐变与纯色之前、背景图之后 */
+    val backgroundLiquidGlass: Boolean = false
 )
 
 /**
@@ -67,6 +72,11 @@ class MarqueeView @JvmOverloads constructor(
     private var offsetPx = 0f
     private var bounceSign = 1f
     private var lastFrameTime = 0L
+    /** 文字内容区上下内缩（px）：绘制与滚动限制在该区域内，超出部分裁剪 */
+    private var contentInsetVertical = 0
+
+    /** 液态玻璃背景图层缓存（尺寸或深浅色变化时重建） */
+    private var liquidLayers: List<LiquidLayer>? = null
 
     private val baseSpeedDp = 120f // 1x 时每秒滚动的 dp 数
 
@@ -76,6 +86,9 @@ class MarqueeView @JvmOverloads constructor(
             val styleMask = a.getInt(R.styleable.MarqueeView_marqueeTextStyle, 0)
             val styles = TextStyle.entries.filter { styleMask and (1 shl it.ordinal) != 0 }.toSet()
             val density = resources.displayMetrics.scaledDensity
+            contentInsetVertical = a.getDimensionPixelSize(
+                R.styleable.MarqueeView_marqueeContentInsetVertical, 0
+            )
             config = MarqueeConfig(
                 text = a.getString(R.styleable.MarqueeView_marqueeText) ?: config.text,
                 textSizeSp = a.getDimension(R.styleable.MarqueeView_marqueeTextSize, 48f * density) / density,
@@ -122,6 +135,16 @@ class MarqueeView @JvmOverloads constructor(
         } else {
             invalidate()
         }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        liquidLayers = null
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration?) {
+        super.onConfigurationChanged(newConfig)
+        liquidLayers = null
     }
 
     private fun rebuildPaint() {
@@ -203,7 +226,7 @@ class MarqueeView @JvmOverloads constructor(
                 }
             }
             ScrollDirection.VERTICAL -> {
-                val period = contentWidth + height
+                val period = contentWidth + contentHeight()
                 if (period > 0) offsetPx = (offsetPx + v) % period
             }
         }
@@ -221,6 +244,10 @@ class MarqueeView @JvmOverloads constructor(
             canvas.drawBitmap(bmp, bgMatrix, bgPaint)
             return
         }
+        if (config.backgroundLiquidGlass && width > 0 && height > 0) {
+            drawLiquidGlass(canvas)
+            return
+        }
         val gs = config.backgroundGradientStart
         val ge = config.backgroundGradientEnd
         if (gs != null && ge != null && width > 0 && height > 0) {
@@ -236,8 +263,56 @@ class MarqueeView @JvmOverloads constructor(
         canvas.drawColor(config.backgroundColor)
     }
 
-    /** 文字中心基线 Y（View 竖直居中） */
+    // ---------------- iOS 27 液态玻璃背景 ----------------
+
+    private class LiquidLayer(val paint: Paint, val rect: RectF, val oval: Boolean)
+
+    private fun drawLiquidGlass(canvas: Canvas) {
+        val layers = liquidLayers ?: buildLiquidLayers().also { liquidLayers = it }
+        for (layer in layers) {
+            if (layer.oval) canvas.drawOval(layer.rect, layer.paint)
+            else canvas.drawRect(layer.rect, layer.paint)
+        }
+    }
+
+    /** 流光渐变底 + 玻璃光斑；明暗两套色板与 App 主题背景（bg_ios27_background）一致 */
+    private fun buildLiquidLayers(): List<LiquidLayer> {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, w, h,
+                intArrayOf(
+                    if (night) 0xFF0B0709.toInt() else 0xFFFFFFFF.toInt(),
+                    if (night) 0xFF150A0E.toInt() else 0xFFEFF8F3.toInt(),
+                    if (night) 0xFF1F0D11.toInt() else 0xFFE2F2E8.toInt()
+                ),
+                null,
+                Shader.TileMode.CLAMP
+            )
+        }
+        fun blob(cx: Float, cy: Float, radius: Float, color: Int): LiquidLayer {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(cx, cy, radius, color, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+            }
+            return LiquidLayer(paint, RectF(cx - radius, cy - radius, cx + radius, cy + radius), true)
+        }
+        val radius = max(w, h) * 0.55f
+        return listOf(
+            LiquidLayer(basePaint, RectF(0f, 0f, w, h), false),
+            blob(w * 1.05f, -h * 0.15f, radius, if (night) 0x66FF4F8B.toInt() else 0x804FE0A8.toInt()),
+            blob(-w * 0.05f, h * 1.1f, radius, if (night) 0x4DFFC24B.toInt() else 0x6686E04F.toInt()),
+            blob(w * 0.8f, h * 0.75f, radius * 0.6f, if (night) 0x2EFFFFFF.toInt() else 0x40FFFFFF.toInt())
+        )
+    }
+
+    /** 文字中心基线 Y（View 竖直居中；上下内缩相等时内容区中心与控件中心一致） */
     private fun centerBaselineY() = height / 2f + textHeight / 2f - textPaint.fontMetrics.descent
+
+    /** 文字内容区高度：上下各内缩 [contentInsetVertical] */
+    private fun contentHeight() = (height - 2 * contentInsetVertical).coerceAtLeast(0)
 
     /**
      * 横向滚动时的文字左边界 X。
@@ -263,12 +338,13 @@ class MarqueeView @JvmOverloads constructor(
 
     /**
      * 竖屏滚动时旋转坐标系内的文字左边界 X（局部 X 映射到屏幕 Y，自上而下）。
-     * offsetPx == 0 时文字居中于控件，随后沿屏幕向上滚动并无缝循环。
+     * offsetPx == 0 时文字居中于上下内缩后的内容区，随后沿屏幕滚动并无缝循环。
      */
     private fun verticalX(tw: Float): Float {
-        val period = tw + height
+        val ch = contentHeight()
+        val period = tw + ch
         return if (period <= 0f) (width - tw) / 2f
-        else (width + height) / 2f - ((offsetPx + (height + tw) / 2f) % period)
+        else (width + ch) / 2f - ((offsetPx + (ch + tw) / 2f) % period)
     }
 
     private fun floorMod(a: Float, m: Float): Float {
@@ -278,6 +354,14 @@ class MarqueeView @JvmOverloads constructor(
 
     private fun drawStyledText(canvas: Canvas) {
         val text = displayText
+        // 上下内缩的内容区边界：超出部分（含霓虹光晕、描边）一律裁剪
+        canvas.save()
+        if (contentInsetVertical > 0) {
+            canvas.clipRect(
+                0f, contentInsetVertical.toFloat(),
+                width.toFloat(), (height - contentInsetVertical).toFloat()
+            )
+        }
         if (config.direction == ScrollDirection.VERTICAL) {
             // 顺时针旋转 90°：局部 +X 映射到屏幕 +Y（自上而下），局部 +Y 映射到屏幕 -X
             // 旋转后可见局部 X 范围 [(w-h)/2, (w+h)/2]，局部 Y 中心为 height/2
@@ -290,6 +374,7 @@ class MarqueeView @JvmOverloads constructor(
         } else {
             drawTextAt(canvas, text, horizontalX(textWidth), centerBaselineY())
         }
+        canvas.restore()
     }
 
     private fun drawTextAt(canvas: Canvas, text: String, x: Float, y: Float) {

@@ -22,7 +22,7 @@ data class SlotConfig(
     val speed: Float = 1f,
     val playing: Boolean = false,
     val backgroundUri: String? = null,
-    /** 预览页背景类型：image 图片 / solid 纯色 / gradient 渐变 */
+    /** 预览页背景类型：image 图片 / solid 纯色 / gradient 渐变 / liquid 液态玻璃 */
     val bgType: String = BG_SOLID,
     /** 纯色背景颜色 */
     val bgSolidColor: Int = Color.BLACK,
@@ -50,6 +50,7 @@ data class SlotConfig(
 
     fun toMarqueeConfig(transparentBackground: Boolean = false): MarqueeConfig {
         val gradient = !transparentBackground && bgType == BG_GRADIENT
+        val liquid = !transparentBackground && bgType == BG_LIQUID_GLASS
         val bgColor = when {
             transparentBackground -> Color.TRANSPARENT
             bgType == BG_SOLID -> bgSolidColor
@@ -68,7 +69,8 @@ data class SlotConfig(
             backgroundColor = bgColor,
             backgroundGradientStart = if (gradient) bgGradientStart else null,
             backgroundGradientEnd = if (gradient) bgGradientEnd else null,
-            backgroundGradientAngle = bgGradientAngle
+            backgroundGradientAngle = bgGradientAngle,
+            backgroundLiquidGlass = liquid
         )
     }
 
@@ -169,5 +171,6 @@ data class SlotConfig(
         const val BG_IMAGE = "image"
         const val BG_SOLID = "solid"
         const val BG_GRADIENT = "gradient"
+        const val BG_LIQUID_GLASS = "liquid"
     }
 }

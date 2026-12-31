@@ -402,8 +402,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         binding.pagePreview.clearBgButton.setOnClickListener {
             vm.dispatch(MarqueeIntent.ClearBackground)
         }
-        val previewBgTypes = listOf(SlotConfig.BG_IMAGE, SlotConfig.BG_SOLID, SlotConfig.BG_GRADIENT)
-        binding.pagePreview.previewBgSegment.setItems(listOf("图片", "纯色", "渐变")) { idx ->
+        val previewBgTypes = listOf(
+            SlotConfig.BG_IMAGE, SlotConfig.BG_SOLID, SlotConfig.BG_GRADIENT, SlotConfig.BG_LIQUID_GLASS
+        )
+        binding.pagePreview.previewBgSegment.setItems(listOf("图片", "纯色", "渐变", "液态玻璃")) { idx ->
             vm.dispatch(MarqueeIntent.PreviewBgTypeChanged(previewBgTypes[idx]))
         }
         previewSolidColors = ColorPaletteRow(
@@ -570,7 +572,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         pp.previewMarquee.render(marqueeCfg.copy(textSizeSp = min(cfg.textSizeSp, maxSp)))
         binding.fullscreenMarquee.render(marqueeCfg)
 
-        val bgTypes = listOf(SlotConfig.BG_IMAGE, SlotConfig.BG_SOLID, SlotConfig.BG_GRADIENT)
+        val bgTypes = listOf(
+            SlotConfig.BG_IMAGE, SlotConfig.BG_SOLID, SlotConfig.BG_GRADIENT, SlotConfig.BG_LIQUID_GLASS
+        )
         pp.previewBgSegment.setSelected(bgTypes.indexOf(cfg.bgType).coerceAtLeast(0))
         pp.previewImageSection.visibility = if (isImageBg) View.VISIBLE else View.GONE
         pp.previewSolidSection.visibility =
