@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.util.Log
+import com.idol.ouen.marquee.theme.AppTheme
+import com.idol.ouen.marquee.theme.ThemeMode
 import com.idol.ouen.marquee.ui.MainActivity
 
 /**
@@ -29,9 +31,12 @@ import com.idol.ouen.marquee.ui.MainActivity
  * 无法迁移时放弃本次切换，留待下次前台入口重试。
  *
  * 兼容性说明：
- * - 深浅色判定以系统资源 [Resources.getSystem] 的 Configuration 为准，不受 AppCompat
- *   setDefaultNightMode / UiModeManager.setApplicationNightMode / 厂商单应用深色影响；
- *   系统 night 位未定义时才退回应用自身 Configuration。
+ * - 图标目标模式优先跟随应用内主题设置（AppTheme）：显式浅色/深色时桌面图标固定为对应
+ *   静态图标（别名各持 ic_launcher_light / ic_launcher_dark），不随系统深浅色切换；
+ *   仅「跟随系统」模式才读取系统 night 位（[Resources.getSystem] 的 Configuration，不受
+ *   AppCompat setDefaultNightMode / 厂商单应用深色影响；系统 night 位未定义时才退回应用
+ *   自身 Configuration）。别名图标为静态资源后，桌面进程不再按自身 uiMode 解析 -night，
+ *   应用内显式主题也能正确反映到桌面图标。
  * - 监听入口：MainActivity.onResume / MainActivity.onConfigurationChanged（前台对账，可安全
  *   迁移别名任务）；Application.onConfigurationChanged 与小组件/灵动岛服务仅在应用当前没有
  *   任务时直接切换（后台服务进程场景），有任务时交给前台对账，避免误杀后台任务。
@@ -50,10 +55,20 @@ object LauncherIconSync {
     private const val ALIAS_DARK = ".ui.MainActivityAliasDark"
 
     /**
-     * 解析当前系统是否处于深色模式。
-     * 优先读取系统级 [Resources.getSystem] 配置；其 UI_MODE_NIGHT 位未定义时，
+     * 解析桌面图标当前应展示的目标模式（true = 深色图标）。
+     * 应用主题为显式浅色/深色时直接跟随主题设置；「跟随系统」时读系统级
+     * [Resources.getSystem] 配置，其 UI_MODE_NIGHT 位未定义时，
      * 依次退回回调传入的 Configuration 与应用自身 Configuration。
      */
+    private fun isTargetNight(app: Context, config: Configuration?): Boolean {
+        return when (AppTheme.current(app)) {
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
+            ThemeMode.SYSTEM -> isSystemNight(app, config)
+        }
+    }
+
+    /** 系统是否处于深色模式：优先系统级配置，night 位未定义时退回传入/应用自身 Configuration */
     private fun isSystemNight(app: Context, config: Configuration?): Boolean {
         val systemMode = Resources.getSystem().configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK
@@ -84,12 +99,12 @@ object LauncherIconSync {
     }
 
     /**
-     * 系统深浅色与上次已应用到桌面的模式不一致（或应用版本刚变化）时刷新桌面图标。
-     * 可安全重复调用。
+     * 目标图标模式与上次已应用到桌面的模式不一致（或应用版本刚变化）时刷新桌面图标。
+     * 目标模式跟随应用主题（显式浅/深色）或系统深浅色（跟随系统），可安全重复调用。
      */
     fun syncIfNeeded(context: Context, config: Configuration? = null) {
         val app = context.applicationContext
-        val night = isSystemNight(app, config)
+        val night = isTargetNight(app, config)
         val target = if (night) 1 else 0
         val version = versionCodeOf(app)
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

@@ -2,6 +2,7 @@ package com.idol.ouen.marquee.theme
 
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
+import com.idol.ouen.marquee.sync.LauncherIconSync
 
 /** 应用主题模式：深色 / 浅色 / 跟随系统 */
 enum class ThemeMode(val key: String, val label: String) {
@@ -43,10 +44,15 @@ object AppTheme {
         }
     }
 
-    /** 切换并持久化主题模式；模式变化时 AppCompat 会自动重建界面应用新主题 */
+    /**
+     * 切换并持久化主题模式；模式变化时 AppCompat 会自动重建界面应用新主题。
+     * 桌面图标目标模式随主题变化（显式浅/深色固定对应图标、不再随系统切换），
+     * 切换后立即对账刷新桌面图标；跟随系统时目标模式不变，对账内会自动跳过。
+     */
     fun setMode(context: Context, mode: ThemeMode) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY_MODE, mode.key).apply()
         AppCompatDelegate.setDefaultNightMode(mode.delegateMode)
+        LauncherIconSync.syncIfNeeded(context)
     }
 }

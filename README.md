@@ -5,7 +5,7 @@ iOS 27 Liquid Glass 风格的 Android 应援跑马灯 App，严格 MVI 架构 + 
 - 应用名：`i应援`；applicationId / namespace：`com.idol.ouen.marquee`
 - 模块 namespace：`:core` → `com.idol.ouen.core`，`:widget` → `com.idol.ouen.widget`
 - 应用图标：应援灯造型 + 镂空圆润体「应援」；`drawable-nodpi/ic_launcher.png` 为浅色模式（白灰底冷色绿调 + 荧光绿字），`drawable-night-nodpi/ic_launcher.png` 为深色模式（黑底暖色 + 荧光红字），随系统深浅色自动切换
-- 桌面图标同步（`sync/LauncherIconSync` + `MainActivity` 两个 LAUNCHER 别名 `MainActivityAliasLight/Dark` + `MarqueeApp` + 后台服务）：部分桌面（实测小米 HyperOS 3 / Android 17 桌面）把图标按桌面入口组件长期缓存，切系统深浅色、更新甚至重装都不会重读 `-night` 资源，仅切换非入口组件（`IconRefreshProbe`）也不能让缓存失效；因此改为在系统深浅色变化时切换两个桌面入口别名的启用状态（两者图标均指向 `@drawable/ic_launcher`，由 `drawable-nodpi` / `drawable-night-nodpi` 按系统 uiMode 解析），并保留 `IconRefreshProbe` 切换兼容旧桌面；禁用旧别名前若当前任务由该别名启动，先用 `MULTIPLE_TASK` 新建以 `MainActivity` 为根的任务再切换，避免桌面启动或前台切换时任务被系统结束；深浅色以 `Resources.getSystem().configuration.uiMode` 判定（不受 AppCompat / 单应用深色影响）；在 `MainActivity.onResume` / `onConfigurationChanged` 前台对账，`MarqueeApp.onConfigurationChanged` 与小组件/灵动岛服务仅在应用无任务时直接切换；应用版本变化强制对账一次，仅切换成功后落盘；设备版本 versionCode=2 / versionName=1.1
+- 桌面图标同步（`sync/LauncherIconSync` + `MainActivity` 两个 LAUNCHER 别名 `MainActivityAliasLight/Dark` + `MarqueeApp` + 后台服务）：部分桌面（实测小米 HyperOS 3 / Android 17 桌面）把图标按桌面入口组件长期缓存，切系统深浅色、更新甚至重装都不会重读 `-night` 资源，仅切换非入口组件（`IconRefreshProbe`）也不能让缓存失效；因此通过切换两个桌面入口别名的启用状态刷新图标，**两个别名各持一套静态图标**（Light → `ic_launcher_light`，Dark → `ic_launcher_dark`，均放 `drawable-nodpi` 不随 night 限定符解析），图标显示哪套由别名决定：应用主题为显式浅色/深色时跟随主题设置、不随系统深浅色切换（`AppTheme.setMode` 切换后立即调用 `LauncherIconSync.syncIfNeeded` 对账），仅「跟随系统」时按 `Resources.getSystem().configuration.uiMode` 判定目标模式；保留 `IconRefreshProbe` 切换兼容旧桌面；禁用旧别名前若当前任务由该别名启动，先用 `MULTIPLE_TASK` 新建以 `MainActivity` 为根的任务再切换，避免桌面启动或前台切换时任务被系统结束；`MainActivity.onResume` / `onConfigurationChanged` 前台对账，`MarqueeApp.onConfigurationChanged` 与小组件/灵动岛服务仅在应用无任务时直接切换；应用版本变化强制对账一次，仅切换成功后落盘；设备版本 versionCode=2 / versionName=1.1
 - 应用主题（参考两套图标设计，`:core` 语义色 `values/colors.xml` 浅色 + `values-night/colors.xml` 深色，所有 drawable / 自绘控件 / 弹窗统一引用 `@color/ios_*` 语义色自动切换）：
   - 浅色模式（冷色绿调，对应浅色图标）：白灰 + 浅薄荷流光背景、翡翠绿 `#0E8F72` / 薄荷绿 `#2FCB8B` / 青柠绿 `#3ED9A0` 三层主色，白玻璃卡片与绿色光斑
   - 深色模式（暖色霓虹，对应深色图标）：黑底 + 玫红 `#FF4F8B` / 珊瑚橙 `#FF8A4B` / 琥珀金 `#FFC24B` 主色，深色暖玻璃卡片与玫红/琥珀光斑，荧光红点缀
@@ -20,13 +20,13 @@ iOS 27 Liquid Glass 风格的 Android 应援跑马灯 App，严格 MVI 架构 + 
 - 滚动方向：向左 / 向右 / 往返（横屏），竖屏（文字旋转 90° 向上滚动）
 - 滚动速度：0.3x – 8x
 - 预览页背景：支持**图片**（系统文件选择器，centerCrop 铺满）/ **纯色**（预设色 + 自定义取色）/ **渐变**（起始色、结束色分别可选预设或自定义，方向可选横向 / 纵向 / 对角线）；`MarqueeConfig` 增加 `backgroundGradientStart/End/Angle`，`MarqueeView` 优先绘制背景图，其次绘制 `LinearGradient`，否则绘制纯色底色；全屏播放共用同一背景
-- 全屏播放：入口按钮「全屏播放」从预览页滚动内容中剥离，悬浮在页签栏上方 20dp 处（`activity_main.xml#bottomBarContainer`，宽度与页签栏一致），仅选中预览页时显示，预览页滚动内容底部为其预留空间避免遮挡；全屏内提供退出全屏 / 播放停止 / 锁定三个按钮；锁定后隐藏退出按钮（再点锁定解除）
+- 全屏播放：入口按钮「全屏播放」从预览页滚动内容中剥离，悬浮在页签栏上方 20dp 处（`activity_main.xml#bottomBarContainer`，宽度与页签栏一致），仅选中预览页时显示，预览页滚动内容底部为其预留空间避免遮挡；全屏内提供退出全屏 / 播放停止 / 锁定三个按钮；锁定后隐藏退出按钮（再点锁定解除）；按钮 elevation 14dp + 指定 ambient/spot 阴影色呈现悬浮投影
 - 全面屏沉浸式：内容延伸到状态栏/导航栏/挖孔下方，按 WindowInsets 自动避让（设置页避开系统栏、挖孔与输入法；全屏播放跑马灯铺满整屏，控制条避开手势条与横向挖孔；底部弹窗同样处理系统栏与手势条）
 - 自定义 View 支持 XML 属性配置与 Android Studio 布局预览（isInEditMode 静态首帧）
 
 ## 页签与配置存储
 
-- 主界面底部悬浮玻璃页签栏：**预览页**（原主界面全部内容）/ **设置页**
+- 主界面底部悬浮玻璃页签栏：**预览页**（原主界面全部内容）/ **设置页**；页签栏 elevation 12dp + 阴影色、容器 `clipChildren=false`（否则容器边界与子 view 重合会裁掉 elevation 阴影），与悬浮按钮、灵动岛刷新按钮一样带可见投影呈现悬浮效果
 - 设置页顶部：标题行右侧主题模式切换（跟随系统 / 浅色 / 深色）+ 下方 `IosSegmentedControl` 两个子页签：**桌面组件** / **灵动岛**
 - 三个跑马灯槽位（预览、桌面组件、灵动岛）**各自独立存储**：`SharedPreferences` 文件 `marquee_slot_{preview|widget|island}.xml`，`SlotConfig` 以 JSON 序列化；其中 `marquee_slot_widget.xml` 仅作为新添加桌面小组件的默认模板，**每个已添加的桌面小组件实例按 `appWidgetId` 独立存储在 `marquee_widget_<appWidgetId>.xml`**（实例配置含各自的文字/颜色/帧率/背景与 `playing` 播放状态，同尺寸多实例也完全隔离），删除组件时同步清理其配置；当前页签 / 子页签 / 选中的组件实例存 `marquee_ui_state.xml`；首次启动 `ConfigStore.ensureAllStored()` 补齐默认配置并清理旧版 `marquee_slot_negative` 遗留存储
 
@@ -60,7 +60,7 @@ iOS 27 Liquid Glass 风格的 Android 应援跑马灯 App，严格 MVI 架构 + 
 - 悬浮胶囊 `DynamicIslandService`（`TYPE_APPLICATION_OVERLAY`，API 26 以下回退 `TYPE_PHONE`），默认垂直居中，宽度 = 屏幕宽度的 3/4，高度 56dp，外框描边厚度 5dp；跑马灯 `MarqueeView` 左右各内缩半个胶囊高度（圆角半径），文字仅在胶囊中间的矩形区域内滚动，不进入两端圆角
 - 未锁定：可上下拖动，松手将偏移写入 `islandOffsetY`；锁定：`FLAG_NOT_TOUCHABLE` 点击穿透到下方区域 + 位置固定；重新开启或重启 App 时恢复上次固定位置
 - 背景色支持透明：7 个预设色点 + 自定义取色（保留当前透明度）+ 透明度滑杆（改 alpha 位），透传 `transparentBackground = true` 给 `MarqueeView`，`GradientDrawable` 圆角胶囊 + 亮边（alpha 为 0 时隐藏描边）
-- 灵动岛配置页圆形纯图标悬浮刷新按钮（`activity_main.xml#islandRefreshFab`，52dp 圆形 `bg_fab_circle`，24dp `ic_refresh`，仅在设置页灵动岛子页签显示）：点击派发 `IslandRefreshRequested`，保存最新配置并立即调用 `DynamicIslandService.sync` 刷新悬浮窗，Toast 提示结果；未开启或未授权时提示原因
+- 灵动岛配置页圆形纯图标悬浮刷新按钮（`activity_main.xml#islandRefreshFab`，52dp 圆形 `bg_fab_circle`，24dp `ic_refresh`，elevation 12dp + 阴影色，仅在设置页灵动岛子页签显示）：点击派发 `IslandRefreshRequested`，保存最新配置并立即调用 `DynamicIslandService.sync` 刷新悬浮窗，Toast 提示结果；未开启或未授权时提示原因
 - 设置页「开启灵动岛」需 `SYSTEM_ALERT_WINDOW` 悬浮窗权限，未授权时弹确认框跳转授权，回到页面后自动续开
 
 ## Service 版本适配
