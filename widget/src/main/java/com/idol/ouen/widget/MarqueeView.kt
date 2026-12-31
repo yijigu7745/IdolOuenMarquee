@@ -3,11 +3,14 @@ package com.idol.ouen.widget
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.LinearGradient
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -16,6 +19,21 @@ import android.util.AttributeSet
 import android.view.View
 import kotlin.math.max
 import kotlin.math.min
+
+/**
+ * 边框灯带样式：
+ * - STROBE：整体正弦脉动频闪；
+ * - LED：沿边框分段发光的 LED 灯条，光点沿边框流动（流动速度由频闪速度档位控制）。
+ */
+enum class BorderLightStyle(val key: String) {
+    STROBE("strobe"),
+    LED("led");
+
+    companion object {
+        fun fromKey(key: String?): BorderLightStyle =
+            entries.firstOrNull { it.key == key } ?: STROBE
+    }
+}
 
 /**
  * 跑马灯配置（不可变值对象）。View 只负责渲染，不持有业务状态。
@@ -38,7 +56,21 @@ data class MarqueeConfig(
     /** 渐变方向：0 横向（左→右）/ 90 纵向（上→下）/ 其他按左上→右下对角线 */
     val backgroundGradientAngle: Int = 135,
     /** 液态玻璃背景（iOS 27 流光玻璃质感）：优先级在渐变与纯色之前、背景图之后 */
-    val backgroundLiquidGlass: Boolean = false
+    val backgroundLiquidGlass: Boolean = false,
+    /** 边框灯带颜色（含 alpha）：null = 关闭；绘制在背景之上、文字之下，随视图边界自适应（全屏时自动扩展至全屏） */
+    val borderLightColor: Int? = null,
+    /** 边框灯带频闪速度档位 0~10：0 = 常亮不频闪；LED 样式下为灯点流动速度（0 = 静止） */
+    val borderLightStrobeSpeed: Int = 3,
+    /** 边框灯带样式：频闪脉动 / LED 灯条流动 */
+    val borderLightStyle: BorderLightStyle = BorderLightStyle.STROBE,
+    /** LED 灯珠间距档位 1~10：数值越大灯珠间隔越大、灯珠越稀疏 */
+    val borderLightSpacing: Int = 4,
+    /** LED 灯珠流动方向：false 正向（顺时针）/ true 反向（逆时针） */
+    val borderLightFlowReversed: Boolean = false,
+    /** 边框灯带宽度（px）：<= 0 时使用默认宽度 4dp；仅全屏场景由业务传入自定义值 */
+    val borderLightWidthPx: Float = 0f,
+    /** 边框灯带圆角半径（px）：与所在容器圆角一致（如预览卡片 28dp）；全屏铺满时默认 0（直角） */
+    val borderLightCornerRadiusPx: Float = 0f
 )
 
 /**
@@ -63,6 +95,8 @@ class MarqueeView @JvmOverloads constructor(
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val bgPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val gradientPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val bgMatrix = Matrix()
 
     private var textWidth = 0f
@@ -72,6 +106,8 @@ class MarqueeView @JvmOverloads constructor(
     private var offsetPx = 0f
     private var bounceSign = 1f
     private var lastFrameTime = 0L
+    /** 灯带动画是否需要持续重绘（drawBorderLight 每帧更新，onDraw 统一调度） */
+    private var borderLightAnimating = false
     /** 滚动边界内缩（px）：横排方向约束上下、竖屏方向约束左右，文字超界时自适应缩小；超出部分不裁剪 */
     private var contentInset = 0
 
@@ -79,6 +115,14 @@ class MarqueeView @JvmOverloads constructor(
     private var liquidLayers: List<LiquidLayer>? = null
 
     private val baseSpeedDp = 120f // 1x 时每秒滚动的 dp 数
+
+    companion object {
+        /** 动画重绘帧率上限：30fps 在视觉平滑与耗电间取得平衡（原 vsync 全帧率约 60~120fps） */
+        const val ANIM_TARGET_FPS = 30
+
+        /** 边框灯带绘制内缩（dp）：与 [drawBorderLight] 的绘制偏移一致 */
+        const val BORDER_LIGHT_INSET_DP = 3
+    }
 
     init {
         if (attrs != null) {
@@ -129,6 +173,12 @@ class MarqueeView @JvmOverloads constructor(
             offsetPx = 0f
             bounceSign = 1f
             // 文字大小受边界约束（横排上下/竖屏左右），方向切换需重算
+            rebuildPaint()
+        }
+        if (old.borderLightColor != newConfig.borderLightColor ||
+            old.borderLightWidthPx != newConfig.borderLightWidthPx
+        ) {
+            // 灯带宽度决定文字上下边距（横排）/左右边距（竖排），变化需重算文字约束
             rebuildPaint()
         }
         if (newConfig.playing && !isInEditMode) {
@@ -208,21 +258,102 @@ class MarqueeView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val frameStart = SystemClock.uptimeMillis()
         drawBackground(canvas)
-        if (config.text.isEmpty()) return
-
-        // 帧推进（预览模式静止）
-        if (!isInEditMode && config.playing && width > 0 && height > 0) {
-            val now = SystemClock.uptimeMillis()
-            if (lastFrameTime != 0L) {
-                val dt = min(50L, now - lastFrameTime) / 1000f
-                advance(dt)
+        drawBorderLight(canvas)
+        var animating = borderLightAnimating
+        if (config.text.isNotEmpty()) {
+            // 帧推进（预览模式静止）
+            if (!isInEditMode && config.playing && width > 0 && height > 0) {
+                val now = SystemClock.uptimeMillis()
+                if (lastFrameTime != 0L) {
+                    val dt = min(50L, now - lastFrameTime) / 1000f
+                    advance(dt)
+                }
+                lastFrameTime = now
+                animating = true
             }
-            lastFrameTime = now
-            postInvalidateOnAnimation()
+            drawStyledText(canvas)
         }
+        // 帧率与耗电优化：文字滚动与灯带动画共用一个 30fps 上限的重绘循环，
+        // 暂停/关闭时零重绘；按帧内耗时补偿延迟，避免额外空帧
+        if (animating && !isInEditMode) {
+            val interval = 1000L / ANIM_TARGET_FPS
+            postInvalidateDelayed((interval - (SystemClock.uptimeMillis() - frameStart)).coerceAtLeast(1L))
+        }
+    }
 
-        drawStyledText(canvas)
+    // ---------------- 边框灯带 ----------------
+
+    /**
+     * 边框灯带：沿视图边界绘制主灯带 + 柔光晕；随视图边界自适应，
+     * 预览时贴合卡片圆角与固定宽度，全屏播放时视图铺满全屏、
+     * 灯带自动扩展至全屏并使用全屏专属的宽度与圆角配置。
+     * - STROBE：整体按正弦脉动频闪（速度 0 常亮）；
+     * - LED：分段灯珠沿边框流动（速度 0 静止），速度档位复用频闪速度。
+     * 动态效果严格跟随 [MarqueeConfig.playing]：播放中与文字帧循环同帧驱动
+     * （同一配置同帧生效，播放/停止不可能出现灯带与文字不同步）；
+     * 暂停时灯带静止常亮、停止持续重绘。
+     * 重绘调度统一由 [onDraw] 按 [ANIM_TARGET_FPS] 节流，此处只更新 [borderLightAnimating] 标志。
+     */
+    private fun drawBorderLight(canvas: Canvas) {
+        borderLightAnimating = false
+        val color = config.borderLightColor ?: return
+        val density = resources.displayMetrics.density
+        val stroke = borderLightStrokePx()
+        val speed = config.borderLightStrobeSpeed
+        val now = SystemClock.uptimeMillis()
+        var alpha = 255
+        var dashPhase = 0f
+        // 动画推进条件与文字帧循环一致（playing），保证灯带与跑马灯同步启停
+        val animate = speed > 0 && config.playing && !isInEditMode
+        if (animate) {
+            when (config.borderLightStyle) {
+                BorderLightStyle.STROBE -> {
+                    val period = 1200f / speed.coerceIn(1, 10)
+                    val phase = (now % period.toLong()) / period
+                    val pulse = 0.5f - 0.5f * kotlin.math.cos(2.0 * Math.PI * phase)
+                    alpha = (90 + 165 * pulse).toInt().coerceIn(0, 255)
+                }
+                BorderLightStyle.LED -> {
+                    // 灯珠沿边框流动：相位随时间推进，按灯珠周期取模防止浮点溢出；
+                    // 间距档位决定灯珠周期（越大越稀疏），方向由 DashPathEffect 相位符号决定
+                    val spacing = config.borderLightSpacing.coerceIn(1, 10)
+                    val periodPx = stroke * (0.3f + spacing * 0.4f)
+                    dashPhase = (now * speed.coerceIn(1, 10) % (periodPx.toLong() * 100)) * 0.01f % periodPx
+                }
+            }
+        }
+        val inset = BORDER_LIGHT_INSET_DP * density
+        val radius = config.borderLightCornerRadiusPx.coerceAtLeast(0f)
+        val rect = RectF(inset, inset, width - inset, height - inset)
+        val path = Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) }
+        val dash = if (config.borderLightStyle == BorderLightStyle.LED && speed > 0) {
+            val spacing = config.borderLightSpacing.coerceIn(1, 10)
+            val periodPx = stroke * (0.3f + spacing * 0.4f)
+            // 正向（顺时针）：相位沿路径递减推进；反向：相位递增推进
+            val phaseParam = if (config.borderLightFlowReversed) dashPhase else -dashPhase
+            DashPathEffect(floatArrayOf(periodPx * 0.55f, periodPx * 0.45f), phaseParam)
+        } else {
+            null
+        }
+        borderPaint.pathEffect = dash
+        borderPaint.strokeCap = Paint.Cap.ROUND
+        glowPaint.pathEffect = dash
+        glowPaint.strokeCap = Paint.Cap.ROUND
+        // 外圈柔光：宽度随灯带线性增长、模糊半径设上限，
+        // 避免极端灯带宽度（如 48dp）时柔光漫射全屏
+        glowPaint.color = withAlpha(color, (alpha * 0.55f).toInt().coerceIn(0, 255))
+        glowPaint.strokeWidth = stroke + 6f * density
+        glowPaint.maskFilter = BlurMaskFilter(min(stroke * 1.2f, 6f * density), BlurMaskFilter.Blur.NORMAL)
+        canvas.drawPath(path, glowPaint)
+        // 主灯带
+        borderPaint.color = withAlpha(color, alpha)
+        borderPaint.strokeWidth = stroke
+        canvas.drawPath(path, borderPaint)
+        // 频闪 / 灯珠流动需要持续重绘：仅在播放中与文字帧循环同步运行，
+        // 暂停时灯带静止常亮、停止重绘（与跑马灯同帧启停）；调度由 onDraw 统一节流
+        borderLightAnimating = animate
     }
 
     private fun advance(dt: Float) {
@@ -332,11 +463,28 @@ class MarqueeView @JvmOverloads constructor(
     /** 文字中心基线 Y（View 竖直居中；上下内缩相等时内容区中心与控件中心一致） */
     private fun centerBaselineY() = height / 2f + textHeight / 2f - textPaint.fontMetrics.descent
 
-    /** 文字内容区宽度：左右各内缩 [contentInset] */
-    private fun contentAreaWidth() = (width - 2 * contentInset).coerceAtLeast(0)
+    /**
+     * 文字边界净空（px）：
+     * - 已配置边框灯带时，净空精确等于灯带宽度（全屏模式跑马灯上下边距与灯带宽度精确匹配；
+     *   横排对应上下边距，竖排对应左右边距）。灯带描边以绘制偏移为中心、外半幅被屏幕边缘
+     *   裁剪，内缘 = 偏移 + 宽度/2 < 灯带宽度，故文字不会压到灯带；
+     * - 未配置灯带时沿用 XML 配置的 [contentInset]。
+     */
+    private fun effectiveInsetPx(): Int {
+        if (config.borderLightColor == null) return contentInset
+        return borderLightStrokePx().toInt().coerceAtLeast(0)
+    }
 
-    /** 文字内容区高度：上下各内缩 [contentInset] */
-    private fun contentAreaHeight() = (height - 2 * contentInset).coerceAtLeast(0)
+    /** 灯带宽度（px）：与绘制主灯带的 [drawBorderLight] 使用同一取值逻辑 */
+    private fun borderLightStrokePx(): Float =
+        if (config.borderLightWidthPx > 0f) config.borderLightWidthPx
+        else 4f * resources.displayMetrics.density
+
+    /** 文字内容区宽度：左右各内缩 [effectiveInsetPx] */
+    private fun contentAreaWidth() = (width - 2 * effectiveInsetPx()).coerceAtLeast(0)
+
+    /** 文字内容区高度：上下各内缩 [effectiveInsetPx] */
+    private fun contentAreaHeight() = (height - 2 * effectiveInsetPx()).coerceAtLeast(0)
 
     /** 与滚动方向垂直的内容区尺寸：横排为上下内缩后的高度，竖屏为左右内缩后的宽度 */
     private fun crossContentSize(): Int =
