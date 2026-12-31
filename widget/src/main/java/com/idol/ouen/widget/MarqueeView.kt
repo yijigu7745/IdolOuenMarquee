@@ -128,6 +128,8 @@ class MarqueeView @JvmOverloads constructor(
         if (old.direction != newConfig.direction) {
             offsetPx = 0f
             bounceSign = 1f
+            // 竖屏方向的文字大小受内容区宽度约束（全屏左右边界），方向切换需重算
+            rebuildPaint()
         }
         if (newConfig.playing && !isInEditMode) {
             lastFrameTime = 0L
@@ -140,6 +142,7 @@ class MarqueeView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         liquidLayers = null
+        if (w != oldw) rebuildPaint()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration?) {
@@ -148,10 +151,10 @@ class MarqueeView @JvmOverloads constructor(
     }
 
     private fun rebuildPaint() {
-        val sizePx = config.textSizeSp * resources.displayMetrics.scaledDensity
         val bold = TextStyle.BOLD in config.styles
         val italic = TextStyle.ITALIC in config.styles
         val typeface = config.font.createTypeface(context, bold, italic)
+        val sizePx = cappedTextSizePx(config.textSizeSp * resources.displayMetrics.scaledDensity, typeface)
         textPaint.apply {
             reset()
             isAntiAlias = true
@@ -175,6 +178,24 @@ class MarqueeView @JvmOverloads constructor(
             clearShadowLayer()
         }
         measureText()
+    }
+
+    /**
+     * 竖屏方向且有左右内缩时（全屏 16dp 边界）限制文字大小：
+     * 竖排文字旋转 90° 后字高横向占位，超出内容区宽度时按比例缩小，
+     * 保证左右保留边界；霓虹光晕等超出部分自然绘制、不裁剪。
+     */
+    private fun cappedTextSizePx(rawPx: Float, typeface: android.graphics.Typeface): Float {
+        if (contentInsetHorizontal <= 0 || config.direction != ScrollDirection.VERTICAL) return rawPx
+        val strip = contentAreaWidth().toFloat()
+        if (strip <= 0f || rawPx <= 0f) return rawPx
+        val probe = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.typeface = typeface
+            textSize = rawPx
+        }
+        val glyphHeight = -probe.fontMetrics.ascent
+        if (glyphHeight <= strip) return rawPx
+        return rawPx * strip / glyphHeight
     }
 
     private fun measureText() {
