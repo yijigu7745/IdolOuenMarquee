@@ -90,8 +90,8 @@ class DynamicIslandService : Service() {
         val notification = MarqueeNotifications.build(
             this,
             MarqueeNotifications.CHANNEL_ISLAND,
-            "灵动岛运行中",
-            "点击可返回跑马灯设置"
+            getString(R.string.notif_island_title),
+            getString(R.string.notif_island_text)
         )
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC

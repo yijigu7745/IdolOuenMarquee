@@ -85,7 +85,7 @@ class SlotEditorController(
             presets = ColorPaletteRow.TEXT_PRESETS,
             preserveAlpha = false,
             showAlphaInPicker = false,
-            pickerTitle = "自定义文字颜色"
+            pickerTitle = activity.getString(com.idol.ouen.marquee.R.string.picker_text_color)
         ) { color -> vm.dispatch(MarqueeIntent.ColorSelected(slot, color)) }
     }
 
@@ -152,7 +152,7 @@ class SlotEditorController(
         val fonts = MarqueeFont.entries
         IosBottomSheetDialog.show(
             context = activity,
-            title = "选择字体",
+            title = activity.getString(com.idol.ouen.marquee.R.string.sheet_select_font),
             items = fonts.map { font ->
                 IosSheetItem(label = font.label, typeface = font.createTypeface(activity), tag = font)
             },

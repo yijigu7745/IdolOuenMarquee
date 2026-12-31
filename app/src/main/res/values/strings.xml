@@ -70,4 +70,116 @@
     <string name="section_scroll">滚动</string>
     <string name="scroll_speed">滚动速度</string>
     <string name="fps_range">帧率（15–30 帧，步进 5）</string>
+
+    <!-- ============ Toast / 效果消息（Kotlin） ============ -->
+    <string name="toast_enable_island_first">请先开启灵动岛</string>
+    <string name="toast_grant_overlay_first">请先授予悬浮窗权限</string>
+    <string name="toast_island_refreshed">已刷新灵动岛</string>
+    <string name="toast_bg_image_failed">背景图片读取失败</string>
+
+    <!-- ============ 弹窗文案（Kotlin） ============ -->
+    <string name="dialog_media_permission_title">允许访问本机图片</string>
+    <string name="dialog_media_permission_message">跑马灯需要读取你选择的图片作为背景，仅访问你主动选中的图片，不会扫描其他文件。</string>
+    <string name="dialog_overlay_permission_title">允许显示在其他应用上层</string>
+    <string name="dialog_overlay_permission_message">灵动岛需要悬浮显示在桌面与其他应用之上，请授予“显示在其他应用上层”权限。</string>
+    <string name="dialog_go_grant">去授权</string>
+    <string name="dialog_got_it">知道了</string>
+    <string name="dialog_close">关闭</string>
+
+    <!-- ============ 取色器（ColorPaletteRow / ColorPickerDialog） ============ -->
+    <string name="picker_default">自定义颜色</string>
+    <string name="picker_widget_bg">自定义组件背景颜色</string>
+    <string name="picker_island_bg">自定义灵动岛背景颜色</string>
+    <string name="picker_solid_bg">自定义纯色背景</string>
+    <string name="picker_gradient_start">自定义渐变起始颜色</string>
+    <string name="picker_gradient_end">自定义渐变结束颜色</string>
+    <string name="picker_text_color">自定义文字颜色</string>
+    <string name="sheet_select_font">选择字体</string>
+    <string name="color_channel_red">红</string>
+    <string name="color_channel_green">绿</string>
+    <string name="color_channel_blue">蓝</string>
+    <string name="color_channel_alpha">透明度</string>
+    <string name="transparent_dot_badge">透</string>
+
+    <!-- ============ 预览背景类型与渐变方向页签（Kotlin） ============ -->
+    <string name="bg_type_image">图片</string>
+    <string name="bg_type_solid">纯色</string>
+    <string name="bg_type_gradient">渐变</string>
+    <string name="bg_type_liquid_glass">液态玻璃</string>
+    <string name="gradient_angle_horizontal">横向</string>
+    <string name="gradient_angle_vertical">纵向</string>
+    <string name="gradient_angle_diagonal">对角线</string>
+
+    <!-- ============ 桌面组件尺寸方向提示（Kotlin，%1$s = 尺寸标签） ============ -->
+    <string name="hint_shape_wide">当前尺寸 %1$s：宽度大于高度，滚动方向可选向左 / 向右</string>
+    <string name="hint_shape_tall">当前尺寸 %1$s：宽度小于高度，滚动方向默认为竖屏</string>
+    <string name="hint_shape_square">当前尺寸 %1$s：宽度等于高度，滚动方向可选向左 / 向右 / 竖屏</string>
+
+    <!-- ============ 设置面板动态提示（Kotlin） ============ -->
+    <string name="widget_size_hint_fmt">选择要添加到桌面的组件尺寸：当前 %1$s</string>
+    <string name="widget_add_to_desktop_fmt">添加到桌面（%1$s）</string>
+    <string name="widget_instance_empty">当前桌面还没有小组件：以下为默认模板，添加小组件后每个组件可独立设置。</string>
+    <string name="widget_edit_template">当前编辑：默认模板（仅影响之后新添加的小组件）</string>
+    <string name="widget_edit_instance_fmt">当前编辑：桌面组件 #%1$d（%2$s），修改只保存到该组件。</string>
+    <string name="island_lock_hint_on">已锁定：点击灵动岛会穿透到下方区域，位置已固定。</string>
+    <string name="island_lock_hint_off">未锁定：可上下拖动灵动岛；锁定后点击穿透并固定位置。</string>
+
+    <!-- ============ 添加桌面小组件（WidgetPinHelper） ============ -->
+    <string name="widget_pin_label_fmt">桌面跑马灯 %1$s</string>
+    <string name="widget_pin_manual_prefix_fmt">请按以下步骤手动添加「%1$s」：</string>
+    <string name="toast_pin_sdk_unsupported_fmt">当前系统版本不支持一键添加，请在系统小组件列表中添加「%1$s」</string>
+    <string name="toast_pin_launcher_unsupported_fmt">当前桌面不支持一键添加，请长按桌面在小组件列表中添加「%1$s」</string>
+    <string name="toast_pin_incomplete_fmt">添加未完成，请在系统小组件列表中选择「%1$s」</string>
+    <string name="toast_pin_added_fmt">已添加：%1$s</string>
+    <string name="toast_pin_requested_fmt">已发起添加：%1$s</string>
+    <string name="widget_pin_xiaomi_prefix">桌面未接受一键添加：小米对未收录的第三方应用默认不授予「桌面快捷方式」权限，请按以下步骤手动添加：</string>
+    <string name="dialog_pin_guide_title_fmt">添加桌面小组件 · %1$s</string>
+
+    <!-- ============ 前台服务通知与渠道（Kotlin） ============ -->
+    <string name="notif_channel_widget_name">桌面组件播放</string>
+    <string name="notif_channel_widget_desc">保证跑马灯桌面小组件在后台持续播放</string>
+    <string name="notif_channel_island_name">灵动岛</string>
+    <string name="notif_channel_island_desc">灵动岛悬浮窗常驻通知</string>
+    <string name="notif_island_title">灵动岛运行中</string>
+    <string name="notif_island_text">点击可返回跑马灯设置</string>
+    <string name="notif_widget_title">跑马灯桌面组件运行中</string>
+    <string name="notif_widget_text">小组件正在按设定帧率播放，移除最近任务后仍会继续</string>
+
+    <!-- ============ 厂商添加小组件指南（WidgetVendorSupport） ============ -->
+    <string name="guide_xiaomi_summary">小米 / Redmi（MIUI / HyperOS）桌面的小部件列表同时包含「支持小部件应用」与「安卓小部件」两个入口，原生 AppWidget 位于「安卓小部件」中。本应用组件走标准 Android AppWidget 通路（不声明 miuiWidget 标识，未接入小米小部件平台），因此会直接显示在「安卓小部件」列表中。注意：小米桌面的一键添加（requestPinAppWidget）会校验 MIUI 私有的「桌面快捷方式」AppOp，未收录的第三方应用默认被拒绝，因此请优先按手动步骤添加。</string>
+    <string-array name="guide_xiaomi_steps">
+        <item>桌面双指捏合 → 点击「添加小部件」</item>
+        <item>下滑到「支持小部件应用 → 全部 → 安卓小部件」，找到「跑马灯」</item>
+        <item>长按组件拖到桌面指定尺寸的格子中</item>
+    </string-array>
+    <string name="guide_vivo_summary">vivo / iQOO（OriginOS）桌面为「原子组件」入口：标准 AppWidget 加 vivo 元数据（vivo_widget / vivoWidgetVersion / vivo.widget.description）。本应用已为全部组件补齐声明；vivo 默认桌面不支持一键添加，请从原子组件库手动添加到桌面。</string>
+    <string-array name="guide_vivo_steps">
+        <item>桌面双指捏合 / 长按空白处 → 原子组件（添加组件）</item>
+        <item>搜索「跑马灯」→ 长按拖到桌面</item>
+    </string-array>
+    <string name="guide_oppo_summary">OPPO / 一加 / 真我（ColorOS）桌面在「插件」中展示安卓原生小部件。</string>
+    <string-array name="guide_oppo_steps">
+        <item>桌面双指捏合 → 「插件」→ 找到「跑马灯」</item>
+        <item>选择需要的尺寸 → 添加到桌面</item>
+    </string-array>
+    <string name="guide_honor_summary">荣耀（MagicOS）桌面在「小部件 → 经典小工具」中展示安卓原生小部件。</string>
+    <string-array name="guide_honor_steps">
+        <item>桌面双指捏合 → 小部件（经典小工具）</item>
+        <item>找到「跑马灯」→ 拖到桌面使用</item>
+    </string-array>
+    <string name="guide_huawei_summary">华为（EMUI / HarmonyOS）桌面在「窗口小工具」中展示安卓原生小部件。</string>
+    <string-array name="guide_huawei_steps">
+        <item>桌面双指捏合 → 窗口小工具</item>
+        <item>找到「跑马灯」→ 添加到桌面</item>
+    </string-array>
+    <string name="guide_samsung_summary">三星（One UI）桌面通过长按空白处进入「小部件」列表。</string>
+    <string-array name="guide_samsung_steps">
+        <item>长按桌面空白处 → 小部件</item>
+        <item>找到「跑马灯」→ 拖到桌面使用</item>
+    </string-array>
+    <string name="guide_other_summary">使用系统桌面小部件入口添加。</string>
+    <string-array name="guide_other_steps">
+        <item>长按桌面空白处 → 小部件（窗口小工具）</item>
+        <item>找到「跑马灯」→ 拖到桌面使用</item>
+    </string-array>
 </resources>

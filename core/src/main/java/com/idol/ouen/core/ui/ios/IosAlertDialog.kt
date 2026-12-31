@@ -8,6 +8,7 @@ import android.os.Build
 import android.view.LayoutInflater
 import android.view.View
 import android.view.Window
+import com.idol.ouen.core.R
 import com.idol.ouen.core.databinding.DialogIosAlertBinding
 
 /**
@@ -48,8 +49,8 @@ class IosAlertDialog private constructor(context: Context) : Dialog(context) {
             context: Context,
             title: String,
             message: String,
-            confirmText: String = "允许",
-            cancelText: String = "不允许",
+            confirmText: String? = null,
+            cancelText: String? = null,
             onConfirm: () -> Unit
         ) {
             val dialog = IosAlertDialog(context)
@@ -59,8 +60,8 @@ class IosAlertDialog private constructor(context: Context) : Dialog(context) {
             } else {
                 dialog.binding.alertMessage.text = message
             }
-            dialog.binding.cancelButton.text = cancelText
-            dialog.binding.confirmButton.text = confirmText
+            dialog.binding.cancelButton.text = cancelText ?: context.getString(R.string.dialog_deny)
+            dialog.binding.confirmButton.text = confirmText ?: context.getString(R.string.dialog_allow)
             dialog.binding.cancelButton.setOnClickListener { dialog.dismiss() }
             dialog.binding.confirmButton.setOnClickListener {
                 dialog.dismiss()

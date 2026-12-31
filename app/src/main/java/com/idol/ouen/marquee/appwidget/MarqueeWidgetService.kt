@@ -12,6 +12,7 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.os.SystemClock
 import androidx.core.app.ServiceCompat
+import com.idol.ouen.marquee.R
 import com.idol.ouen.marquee.data.ConfigStore
 import com.idol.ouen.marquee.data.SlotConfig
 import com.idol.ouen.marquee.notify.MarqueeNotifications
@@ -95,8 +96,8 @@ class MarqueeWidgetService : Service() {
         val notification = MarqueeNotifications.build(
             this,
             MarqueeNotifications.CHANNEL_WIDGET,
-            "跑马灯桌面组件运行中",
-            "小组件正在按设定帧率播放，移除最近任务后仍会继续"
+            getString(R.string.notif_widget_title),
+            getString(R.string.notif_widget_text)
         )
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC

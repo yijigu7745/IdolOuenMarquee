@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.idol.ouen.core.R as CoreR
 import com.idol.ouen.core.ui.ios.IosSlider
+import com.idol.ouen.marquee.R
 import com.idol.ouen.marquee.databinding.DialogColorPickerBinding
 import kotlin.math.roundToInt
 
@@ -58,8 +59,16 @@ class ColorPickerDialog private constructor(context: Context) : Dialog(context) 
             Color.blue(initialColor),
             if (showAlpha) Color.alpha(initialColor) else 255
         )
-        val labels = if (showAlpha) listOf("红", "绿", "蓝", "透明度")
-        else listOf("红", "绿", "蓝")
+        val labels = if (showAlpha) listOf(
+            context.getString(R.string.color_channel_red),
+            context.getString(R.string.color_channel_green),
+            context.getString(R.string.color_channel_blue),
+            context.getString(R.string.color_channel_alpha)
+        ) else listOf(
+            context.getString(R.string.color_channel_red),
+            context.getString(R.string.color_channel_green),
+            context.getString(R.string.color_channel_blue)
+        )
         val valueViews = mutableListOf<TextView>()
 
         fun refresh() {
@@ -154,7 +163,7 @@ class ColorPaletteRow(
     private val presets: List<Int>,
     private val preserveAlpha: Boolean,
     private val showAlphaInPicker: Boolean,
-    private val pickerTitle: String = "自定义颜色",
+    private val pickerTitle: String? = null,
     private val onPick: (Int) -> Unit
 ) {
 
@@ -203,7 +212,7 @@ class ColorPaletteRow(
                     layoutParams = LinearLayout.LayoutParams(size, size).apply {
                         setMargins(margin, 0, margin, 0)
                     }
-                    text = "透"
+                    text = activity.getString(R.string.transparent_dot_badge)
                     textSize = 11f
                     gravity = Gravity.CENTER
                     setTextColor(secondaryTextColor)
@@ -239,7 +248,7 @@ class ColorPaletteRow(
             setOnClickListener {
                 ColorPickerDialog.show(
                     activity = activity,
-                    title = pickerTitle,
+                    title = pickerTitle ?: activity.getString(R.string.picker_default),
                     initialColor = currentColor,
                     showAlpha = showAlphaInPicker
                 ) { picked ->

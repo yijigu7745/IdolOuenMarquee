@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import com.idol.ouen.core.ui.ios.IosAlertDialog
+import com.idol.ouen.marquee.R
 import com.idol.ouen.marquee.appwidget.DeviceVendor
 import com.idol.ouen.marquee.appwidget.VendorWidgetGuide
 import com.idol.ouen.marquee.appwidget.WidgetShape
@@ -26,16 +27,16 @@ import com.idol.ouen.marquee.appwidget.WidgetVendorSupport
 object WidgetPinHelper {
 
     fun pinHome(activity: Activity, shape: WidgetShape) {
-        val guide = WidgetVendorSupport.guide()
-        val label = "桌面跑马灯 ${shape.label}"
+        val guide = WidgetVendorSupport.guide(activity)
+        val label = activity.getString(R.string.widget_pin_label_fmt, shape.label)
         if (!guide.pinSupported) {
-            showGuide(activity, guide, prefix = "请按以下步骤手动添加「$label」：")
+            showGuide(activity, guide, prefix = activity.getString(R.string.widget_pin_manual_prefix_fmt, label))
             return
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             Toast.makeText(
                 activity,
-                "当前系统版本不支持一键添加，请在系统小组件列表中添加「$label」",
+                activity.getString(R.string.toast_pin_sdk_unsupported_fmt, label),
                 Toast.LENGTH_LONG
             ).show()
             return
@@ -44,7 +45,7 @@ object WidgetPinHelper {
         if (!manager.isRequestPinAppWidgetSupported) {
             Toast.makeText(
                 activity,
-                "当前桌面不支持一键添加，请长按桌面在小组件列表中添加「$label」",
+                activity.getString(R.string.toast_pin_launcher_unsupported_fmt, label),
                 Toast.LENGTH_LONG
             ).show()
             return
@@ -63,7 +64,7 @@ object WidgetPinHelper {
         if (!ok) {
             Toast.makeText(
                 activity,
-                "添加未完成，请在系统小组件列表中选择「$label」",
+                activity.getString(R.string.toast_pin_incomplete_fmt, label),
                 Toast.LENGTH_LONG
             ).show()
             return
@@ -75,40 +76,41 @@ object WidgetPinHelper {
                     AppWidgetManager.getInstance(activity).getAppWidgetIds(component).toSet()
                 }.getOrDefault(beforeIds)
                 if (afterIds.size > beforeIds.size) {
-                    Toast.makeText(activity, "已添加：$label", Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, activity.getString(R.string.toast_pin_added_fmt, label), Toast.LENGTH_LONG).show()
                 } else {
                     showGuide(
                         activity,
                         guide,
-                        prefix = "桌面未接受一键添加：小米对未收录的第三方应用默认不授予「桌面快捷方式」权限，请按以下步骤手动添加："
+                        prefix = activity.getString(R.string.widget_pin_xiaomi_prefix)
                     )
                 }
             }, 700)
             return
         }
-        Toast.makeText(activity, "已发起添加：$label", Toast.LENGTH_LONG).show()
+        Toast.makeText(activity, activity.getString(R.string.toast_pin_requested_fmt, label), Toast.LENGTH_LONG).show()
     }
 
     /** 展示当前品牌如何手动添加桌面小组件的说明弹窗 */
     fun showGuide(
         activity: Activity,
-        guide: VendorWidgetGuide = WidgetVendorSupport.guide(),
+        guide: VendorWidgetGuide? = null,
         prefix: String? = null
     ) {
         if (activity.isFinishing || activity.isDestroyed) return
+        val resolved = guide ?: WidgetVendorSupport.guide(activity)
         val message = buildString {
             if (!prefix.isNullOrBlank()) {
                 append(prefix)
                 append("\n\n")
             }
-            append(guide.fullText())
+            append(resolved.fullText())
         }
         IosAlertDialog.show(
             context = activity,
-            title = "添加桌面小组件 · ${guide.vendor.brandName}",
+            title = activity.getString(R.string.dialog_pin_guide_title_fmt, resolved.vendor.brandName),
             message = message,
-            confirmText = "知道了",
-            cancelText = "关闭",
+            confirmText = activity.getString(R.string.dialog_got_it),
+            cancelText = activity.getString(R.string.dialog_close),
             onConfirm = {}
         )
     }

@@ -229,7 +229,7 @@ class IosBottomSheetDialog private constructor(context: Context) : Dialog(contex
         private var title: CharSequence? = null
         private var items: List<IosSheetItem> = emptyList()
         private var selectedIndex: Int = -1
-        private var cancelText: CharSequence? = "取消"
+        private var cancelText: CharSequence? = context.getString(R.string.dialog_cancel)
         private var dismissOnItemClick: Boolean = true
         private var onItemClick: (index: Int, item: IosSheetItem) -> Unit = { _, _ -> }
 
@@ -268,7 +268,7 @@ class IosBottomSheetDialog private constructor(context: Context) : Dialog(contex
             items: List<IosSheetItem>,
             title: CharSequence? = null,
             selectedIndex: Int = -1,
-            cancelText: CharSequence? = "取消",
+            cancelText: CharSequence? = context.getString(R.string.dialog_cancel),
             dismissOnItemClick: Boolean = true,
             onItemClick: (index: Int, item: IosSheetItem) -> Unit
         ) {

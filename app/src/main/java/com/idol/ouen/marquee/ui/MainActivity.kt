@@ -270,11 +270,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     private fun widgetDirectionHint(shape: WidgetShape): String = when (shape.aspect) {
         com.idol.ouen.marquee.appwidget.WidgetAspect.WIDE ->
-            "当前尺寸 ${shape.label}：宽度大于高度，滚动方向可选向左 / 向右"
+            getString(R.string.hint_shape_wide, shape.label)
         com.idol.ouen.marquee.appwidget.WidgetAspect.TALL ->
-            "当前尺寸 ${shape.label}：宽度小于高度，滚动方向默认为竖屏"
+            getString(R.string.hint_shape_tall, shape.label)
         com.idol.ouen.marquee.appwidget.WidgetAspect.SQUARE ->
-            "当前尺寸 ${shape.label}：宽度等于高度，滚动方向可选向左 / 向右 / 竖屏"
+            getString(R.string.hint_shape_square, shape.label)
     }
 
     /**
@@ -413,7 +413,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             presets = ColorPaletteRow.WIDGET_BG_PRESETS,
             preserveAlpha = false,
             showAlphaInPicker = true,
-            pickerTitle = "自定义组件背景颜色"
+            pickerTitle = getString(R.string.picker_widget_bg)
         ) { color -> vm.dispatch(MarqueeIntent.WidgetBgColorChanged(color)) }
 
         // 灵动岛背景色预设 + 自定义颜色（透明度由上方滑杆单独控制）
@@ -423,7 +423,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             presets = ColorPaletteRow.ISLAND_BG_PRESETS,
             preserveAlpha = true,
             showAlphaInPicker = false,
-            pickerTitle = "自定义灵动岛背景颜色"
+            pickerTitle = getString(R.string.picker_island_bg)
         ) { color -> vm.dispatch(MarqueeIntent.IslandBgColorChanged(color)) }
     }
 
@@ -434,10 +434,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         binding.pagePreview.pickBgButton.setOnClickListener {
             IosAlertDialog.show(
                 context = this,
-                title = "允许访问本机图片",
-                message = "跑马灯需要读取你选择的图片作为背景，仅访问你主动选中的图片，不会扫描其他文件。",
-                confirmText = "允许",
-                cancelText = "不允许"
+                title = getString(R.string.dialog_media_permission_title),
+                message = getString(R.string.dialog_media_permission_message),
+                confirmText = getString(com.idol.ouen.core.R.string.dialog_allow),
+                cancelText = getString(com.idol.ouen.core.R.string.dialog_deny)
             ) {
                 pickImage.launch(arrayOf("image/*"))
             }
@@ -448,7 +448,14 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         val previewBgTypes = listOf(
             SlotConfig.BG_IMAGE, SlotConfig.BG_SOLID, SlotConfig.BG_GRADIENT, SlotConfig.BG_LIQUID_GLASS
         )
-        binding.pagePreview.previewBgSegment.setItems(listOf("图片", "纯色", "渐变", "液态玻璃")) { idx ->
+        binding.pagePreview.previewBgSegment.setItems(
+            listOf(
+                getString(R.string.bg_type_image),
+                getString(R.string.bg_type_solid),
+                getString(R.string.bg_type_gradient),
+                getString(R.string.bg_type_liquid_glass)
+            )
+        ) { idx ->
             vm.dispatch(MarqueeIntent.PreviewBgTypeChanged(previewBgTypes[idx]))
         }
         previewSolidColors = ColorPaletteRow(
@@ -457,7 +464,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             presets = ColorPaletteRow.TEXT_PRESETS,
             preserveAlpha = false,
             showAlphaInPicker = false,
-            pickerTitle = "自定义纯色背景"
+            pickerTitle = getString(R.string.picker_solid_bg)
         ) { color -> vm.dispatch(MarqueeIntent.PreviewBgSolidColorChanged(color)) }
         previewGradientStart = ColorPaletteRow(
             activity = this,
@@ -465,7 +472,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             presets = ColorPaletteRow.TEXT_PRESETS,
             preserveAlpha = false,
             showAlphaInPicker = false,
-            pickerTitle = "自定义渐变起始颜色"
+            pickerTitle = getString(R.string.picker_gradient_start)
         ) { color -> vm.dispatch(MarqueeIntent.PreviewGradientStartChanged(color)) }
         previewGradientEnd = ColorPaletteRow(
             activity = this,
@@ -473,11 +480,17 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             presets = ColorPaletteRow.TEXT_PRESETS,
             preserveAlpha = false,
             showAlphaInPicker = false,
-            pickerTitle = "自定义渐变结束颜色"
+            pickerTitle = getString(R.string.picker_gradient_end)
         ) { color -> vm.dispatch(MarqueeIntent.PreviewGradientEndChanged(color)) }
 
         val gradientAngles = listOf(0, 90, 135)
-        binding.pagePreview.previewGradientAngleSegment.setItems(listOf("横向", "纵向", "对角线")) { idx ->
+        binding.pagePreview.previewGradientAngleSegment.setItems(
+            listOf(
+                getString(R.string.gradient_angle_horizontal),
+                getString(R.string.gradient_angle_vertical),
+                getString(R.string.gradient_angle_diagonal)
+            )
+        ) { idx ->
             vm.dispatch(MarqueeIntent.PreviewGradientAngleChanged(gradientAngles[idx]))
         }
 
@@ -527,10 +540,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             binding.pageSettings.islandEnableSwitch.setChecked(false)
             IosAlertDialog.show(
                 context = this,
-                title = "允许显示在其他应用上层",
-                message = "灵动岛需要悬浮显示在桌面与其他应用之上，请授予“显示在其他应用上层”权限。",
-                confirmText = "去授权",
-                cancelText = "取消"
+                title = getString(R.string.dialog_overlay_permission_title),
+                message = getString(R.string.dialog_overlay_permission_message),
+                confirmText = getString(R.string.dialog_go_grant),
+                cancelText = getString(com.idol.ouen.core.R.string.dialog_cancel)
             ) {
                 runCatching {
                     startActivity(
@@ -721,8 +734,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 )
             )
         }
-        ps.widgetSizeHint.text = "选择要添加到桌面的组件尺寸：当前 ${addShape.label}"
-        ps.addWidgetButton.text = "添加到桌面（${addShape.label}）"
+        ps.widgetSizeHint.text = getString(R.string.widget_size_hint_fmt, addShape.label)
+        ps.addWidgetButton.text = getString(R.string.widget_add_to_desktop_fmt, addShape.label)
         ps.widgetPlaySwitch.setChecked(widgetCfg.playing)
         widgetBgColors.render(widgetCfg.widgetBgColor)
     }
@@ -771,15 +784,15 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         ps.widgetInstanceRow.isVisible = hasInstances
         ps.widgetInstanceHint.text = when {
             !hasInstances ->
-                "当前桌面还没有小组件：以下为默认模板，添加小组件后每个组件可独立设置。"
+                getString(R.string.widget_instance_empty)
             state.selectedWidgetId == null ->
-                "当前编辑：默认模板（仅影响之后新添加的小组件）"
+                getString(R.string.widget_edit_template)
             else -> {
                 val shape = state.widgetInstances
                     .firstOrNull { it.widgetId == state.selectedWidgetId }
                     ?.let { WidgetShape.fromKey(it.shapeKey).label }
                     ?: ""
-                "当前编辑：桌面组件 #${state.selectedWidgetId}（$shape），修改只保存到该组件。"
+                getString(R.string.widget_edit_instance_fmt, state.selectedWidgetId, shape)
             }
         }
     }
@@ -792,9 +805,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         ps.islandLockSwitch.alpha = if (cfg.islandEnabled) 1f else 0.5f
 
         ps.islandLockHint.text = if (cfg.islandLocked) {
-            "已锁定：点击灵动岛会穿透到下方区域，位置已固定。"
+            getString(R.string.island_lock_hint_on)
         } else {
-            "未锁定：可上下拖动灵动岛；锁定后点击穿透并固定位置。"
+            getString(R.string.island_lock_hint_off)
         }
 
         val alpha = Color.alpha(cfg.islandBgColor)

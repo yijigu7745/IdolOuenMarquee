@@ -1,6 +1,8 @@
 package com.idol.ouen.marquee.appwidget
 
+import android.content.Context
 import android.os.Build
+import com.idol.ouen.marquee.R
 
 /**
  * 设备品牌识别：
@@ -48,79 +50,53 @@ object WidgetVendorSupport {
         }
     }
 
-    fun guide(vendor: DeviceVendor = detect()): VendorWidgetGuide = when (vendor) {
+    fun guide(context: Context, vendor: DeviceVendor = detect()): VendorWidgetGuide = when (vendor) {
         DeviceVendor.XIAOMI -> VendorWidgetGuide(
             vendor = vendor,
             pinSupported = true,
-            summary = "小米 / Redmi（MIUI / HyperOS）桌面的小部件列表同时包含「支持小部件应用」与「安卓小部件」两个入口，原生 AppWidget 位于「安卓小部件」中。" +
-                "本应用组件走标准 Android AppWidget 通路（不声明 miuiWidget 标识，未接入小米小部件平台），因此会直接显示在「安卓小部件」列表中。" +
-                "注意：小米桌面的一键添加（requestPinAppWidget）会校验 MIUI 私有的「桌面快捷方式」AppOp，未收录的第三方应用默认被拒绝，因此请优先按手动步骤添加。",
-            steps = listOf(
-                "桌面双指捏合 → 点击「添加小部件」",
-                "下滑到「支持小部件应用 → 全部 → 安卓小部件」，找到「跑马灯」",
-                "长按组件拖到桌面指定尺寸的格子中"
-            )
+            summary = context.getString(R.string.guide_xiaomi_summary),
+            steps = context.resources.getStringArray(R.array.guide_xiaomi_steps).toList()
         )
 
         DeviceVendor.VIVO -> VendorWidgetGuide(
             vendor = vendor,
-            summary = "vivo / iQOO（OriginOS）桌面为「原子组件」入口：标准 AppWidget 加 vivo 元数据" +
-                "（vivo_widget / vivoWidgetVersion / vivo.widget.description）。本应用已为全部组件补齐声明；" +
-                "vivo 默认桌面不支持一键添加，请从原子组件库手动添加到桌面。",
-            steps = listOf(
-                "桌面双指捏合 / 长按空白处 → 原子组件（添加组件）",
-                "搜索「跑马灯」→ 长按拖到桌面"
-            ),
+            summary = context.getString(R.string.guide_vivo_summary),
+            steps = context.resources.getStringArray(R.array.guide_vivo_steps).toList(),
             pinSupported = false
         )
 
         DeviceVendor.OPPO -> VendorWidgetGuide(
             vendor = vendor,
-            summary = "OPPO / 一加 / 真我（ColorOS）桌面在「插件」中展示安卓原生小部件。",
-            steps = listOf(
-                "桌面双指捏合 → 「插件」→ 找到「跑马灯」",
-                "选择需要的尺寸 → 添加到桌面"
-            ),
+            summary = context.getString(R.string.guide_oppo_summary),
+            steps = context.resources.getStringArray(R.array.guide_oppo_steps).toList(),
             pinSupported = true
         )
 
         DeviceVendor.HONOR -> VendorWidgetGuide(
             vendor = vendor,
-            summary = "荣耀（MagicOS）桌面在「小部件 → 经典小工具」中展示安卓原生小部件。",
-            steps = listOf(
-                "桌面双指捏合 → 小部件（经典小工具）",
-                "找到「跑马灯」→ 拖到桌面使用"
-            ),
+            summary = context.getString(R.string.guide_honor_summary),
+            steps = context.resources.getStringArray(R.array.guide_honor_steps).toList(),
             pinSupported = false
         )
 
         DeviceVendor.HUAWEI -> VendorWidgetGuide(
             vendor = vendor,
-            summary = "华为（EMUI / HarmonyOS）桌面在「窗口小工具」中展示安卓原生小部件。",
-            steps = listOf(
-                "桌面双指捏合 → 窗口小工具",
-                "找到「跑马灯」→ 添加到桌面"
-            ),
+            summary = context.getString(R.string.guide_huawei_summary),
+            steps = context.resources.getStringArray(R.array.guide_huawei_steps).toList(),
             pinSupported = false
         )
 
         DeviceVendor.SAMSUNG -> VendorWidgetGuide(
             vendor = vendor,
-            summary = "三星（One UI）桌面通过长按空白处进入「小部件」列表。",
-            steps = listOf(
-                "长按桌面空白处 → 小部件",
-                "找到「跑马灯」→ 拖到桌面使用"
-            ),
+            summary = context.getString(R.string.guide_samsung_summary),
+            steps = context.resources.getStringArray(R.array.guide_samsung_steps).toList(),
             pinSupported = false
         )
 
         DeviceVendor.OTHER -> VendorWidgetGuide(
             vendor = vendor,
-            summary = "使用系统桌面小部件入口添加。",
-            steps = listOf(
-                "长按桌面空白处 → 小部件（窗口小工具）",
-                "找到「跑马灯」→ 拖到桌面使用"
-            ),
+            summary = context.getString(R.string.guide_other_summary),
+            steps = context.resources.getStringArray(R.array.guide_other_steps).toList(),
             pinSupported = true
         )
     }

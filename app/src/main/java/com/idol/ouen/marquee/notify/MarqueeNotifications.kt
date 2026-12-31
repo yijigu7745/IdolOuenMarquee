@@ -27,16 +27,24 @@ object MarqueeNotifications {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL_WIDGET) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_WIDGET, "桌面组件播放", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "保证跑马灯桌面小组件在后台持续播放"
+                NotificationChannel(
+                    CHANNEL_WIDGET,
+                    context.getString(R.string.notif_channel_widget_name),
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = context.getString(R.string.notif_channel_widget_desc)
                     setShowBadge(false)
                 }
             )
         }
         if (nm.getNotificationChannel(CHANNEL_ISLAND) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ISLAND, "灵动岛", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "灵动岛悬浮窗常驻通知"
+                NotificationChannel(
+                    CHANNEL_ISLAND,
+                    context.getString(R.string.notif_channel_island_name),
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = context.getString(R.string.notif_channel_island_desc)
                     setShowBadge(false)
                 }
             )

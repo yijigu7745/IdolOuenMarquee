@@ -13,6 +13,7 @@ import com.idol.ouen.marquee.data.ConfigStore
 import com.idol.ouen.marquee.data.MarqueeSlot
 import com.idol.ouen.marquee.data.SlotConfig
 import com.idol.ouen.marquee.island.DynamicIslandService
+import com.idol.ouen.marquee.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -169,16 +170,16 @@ class MarqueeViewModel(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         val cfg = _state.value.config(MarqueeSlot.ISLAND)
         if (!cfg.islandEnabled) {
-            _effects.trySend(MarqueeEffect.ShowMessage("请先开启灵动岛"))
+            _effects.trySend(MarqueeEffect.ShowMessage(app.getString(R.string.toast_enable_island_first)))
             return
         }
         if (!Settings.canDrawOverlays(app)) {
-            _effects.trySend(MarqueeEffect.ShowMessage("请先授予悬浮窗权限"))
+            _effects.trySend(MarqueeEffect.ShowMessage(app.getString(R.string.toast_grant_overlay_first)))
             return
         }
         persist(MarqueeSlot.ISLAND)
         DynamicIslandService.sync(app)
-        _effects.trySend(MarqueeEffect.ShowMessage("已刷新灵动岛"))
+        _effects.trySend(MarqueeEffect.ShowMessage(app.getString(R.string.toast_island_refreshed)))
     }
 
     /** 从桌面小组件点击进入：定位该实例并打开其配置面板 */
@@ -325,7 +326,7 @@ class MarqueeViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 persist(MarqueeSlot.PREVIEW)
             } else {
-                _effects.send(MarqueeEffect.ShowMessage("背景图片读取失败"))
+                _effects.send(MarqueeEffect.ShowMessage(getApplication<Application>().getString(R.string.toast_bg_image_failed)))
             }
         }
     }
