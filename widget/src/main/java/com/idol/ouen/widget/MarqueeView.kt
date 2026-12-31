@@ -72,8 +72,8 @@ class MarqueeView @JvmOverloads constructor(
     private var offsetPx = 0f
     private var bounceSign = 1f
     private var lastFrameTime = 0L
-    /** 文字内容区上下内缩（px）：绘制与滚动限制在该区域内，超出部分裁剪 */
-    private var contentInsetVertical = 0
+    /** 文字内容区左右内缩（px）：绘制与横向滚动限制在该区域内，超出部分裁剪 */
+    private var contentInsetHorizontal = 0
 
     /** 液态玻璃背景图层缓存（尺寸或深浅色变化时重建） */
     private var liquidLayers: List<LiquidLayer>? = null
@@ -86,8 +86,8 @@ class MarqueeView @JvmOverloads constructor(
             val styleMask = a.getInt(R.styleable.MarqueeView_marqueeTextStyle, 0)
             val styles = TextStyle.entries.filter { styleMask and (1 shl it.ordinal) != 0 }.toSet()
             val density = resources.displayMetrics.scaledDensity
-            contentInsetVertical = a.getDimensionPixelSize(
-                R.styleable.MarqueeView_marqueeContentInsetVertical, 0
+            contentInsetHorizontal = a.getDimensionPixelSize(
+                R.styleable.MarqueeView_marqueeContentInsetHorizontal, 0
             )
             config = MarqueeConfig(
                 text = a.getString(R.styleable.MarqueeView_marqueeText) ?: config.text,
@@ -209,12 +209,13 @@ class MarqueeView @JvmOverloads constructor(
         val contentWidth = textWidth
         when (config.direction) {
             ScrollDirection.LEFT, ScrollDirection.RIGHT -> {
-                val period = contentWidth + width
+                // 横向滚动循环周期按内容区宽度计算（左右内缩后无缝循环）
+                val period = contentWidth + contentAreaWidth()
                 if (period > 0) offsetPx = (offsetPx + v) % period
             }
             ScrollDirection.BOUNCE -> {
-                // 以居中位置为起点，在左右各半个溢出距离之间往返
-                val halfRange = max(0f, contentWidth - width) / 2f
+                // 以内容区居中位置为起点，在左右各半个溢出距离之间往返
+                val halfRange = max(0f, contentWidth - contentAreaWidth()) / 2f
                 if (halfRange <= 0f) return
                 offsetPx += v * bounceSign
                 if (offsetPx >= halfRange) {
@@ -226,7 +227,7 @@ class MarqueeView @JvmOverloads constructor(
                 }
             }
             ScrollDirection.VERTICAL -> {
-                val period = contentWidth + contentHeight()
+                val period = contentWidth + height
                 if (period > 0) offsetPx = (offsetPx + v) % period
             }
         }
@@ -308,43 +309,44 @@ class MarqueeView @JvmOverloads constructor(
         )
     }
 
-    /** 文字中心基线 Y（View 竖直居中；上下内缩相等时内容区中心与控件中心一致） */
+    /** 文字中心基线 Y（View 竖直居中） */
     private fun centerBaselineY() = height / 2f + textHeight / 2f - textPaint.fontMetrics.descent
 
-    /** 文字内容区高度：上下各内缩 [contentInsetVertical] */
-    private fun contentHeight() = (height - 2 * contentInsetVertical).coerceAtLeast(0)
+    /** 文字内容区宽度：左右各内缩 [contentInsetHorizontal] */
+    private fun contentAreaWidth() = (width - 2 * contentInsetHorizontal).coerceAtLeast(0)
 
     /**
-     * 横向滚动时的文字左边界 X。
-     * offsetPx == 0 时文字精确居中于控件（初始位置），随后按方向连续滚动并无缝循环：
-     * - LEFT：居中 -> 向左移出 -> 从右侧重新进入；
-     * - RIGHT：居中 -> 向右移出 -> 从左侧重新进入；
-     * - BOUNCE：以居中为起点，在左右各半个溢出距离之间往返。
+     * 横向滚动时的文字左边界 X（坐标系为控件全宽，滚动范围限于左右内缩的内容区）。
+     * offsetPx == 0 时文字精确居中于内容区（初始位置），随后按方向连续滚动并无缝循环：
+     * - LEFT：居中 -> 向左移出内容区 -> 从内容区右侧重新进入；
+     * - RIGHT：居中 -> 向右移出内容区 -> 从内容区左侧重新进入；
+     * - BOUNCE：以内容区居中为起点，在左右各半个溢出距离之间往返。
      */
     private fun horizontalX(tw: Float): Float {
-        val period = tw + width
+        val inset = contentInsetHorizontal.toFloat()
+        val cw = contentAreaWidth().toFloat()
+        val period = tw + cw
         return when (config.direction) {
             ScrollDirection.RIGHT -> {
-                if (period <= 0f) (width - tw) / 2f
-                else floorMod(offsetPx - (width + tw) / 2f, period) - tw
+                if (period <= 0f) inset + (cw - tw) / 2f
+                else inset + floorMod(offsetPx - (cw + tw) / 2f, period) - tw
             }
-            ScrollDirection.BOUNCE -> (width - tw) / 2f + offsetPx * bounceSign
+            ScrollDirection.BOUNCE -> inset + (cw - tw) / 2f + offsetPx * bounceSign
             else -> {
-                if (period <= 0f) (width - tw) / 2f
-                else width - ((offsetPx + (width + tw) / 2f) % period)
+                if (period <= 0f) inset + (cw - tw) / 2f
+                else inset + cw - ((offsetPx + (cw + tw) / 2f) % period)
             }
         }
     }
 
     /**
      * 竖屏滚动时旋转坐标系内的文字左边界 X（局部 X 映射到屏幕 Y，自上而下）。
-     * offsetPx == 0 时文字居中于上下内缩后的内容区，随后沿屏幕滚动并无缝循环。
+     * offsetPx == 0 时文字居中于控件，随后沿屏幕滚动并无缝循环。
      */
     private fun verticalX(tw: Float): Float {
-        val ch = contentHeight()
-        val period = tw + ch
+        val period = tw + height
         return if (period <= 0f) (width - tw) / 2f
-        else (width + ch) / 2f - ((offsetPx + (ch + tw) / 2f) % period)
+        else (width + height) / 2f - ((offsetPx + (height + tw) / 2f) % period)
     }
 
     private fun floorMod(a: Float, m: Float): Float {
@@ -354,12 +356,12 @@ class MarqueeView @JvmOverloads constructor(
 
     private fun drawStyledText(canvas: Canvas) {
         val text = displayText
-        // 上下内缩的内容区边界：超出部分（含霓虹光晕、描边）一律裁剪
+        // 左右内缩的内容区边界：超出部分（含霓虹光晕、描边）一律裁剪
         canvas.save()
-        if (contentInsetVertical > 0) {
+        if (contentInsetHorizontal > 0) {
             canvas.clipRect(
-                0f, contentInsetVertical.toFloat(),
-                width.toFloat(), (height - contentInsetVertical).toFloat()
+                contentInsetHorizontal.toFloat(), 0f,
+                (width - contentInsetHorizontal).toFloat(), height.toFloat()
             )
         }
         if (config.direction == ScrollDirection.VERTICAL) {

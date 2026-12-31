@@ -20,7 +20,7 @@ iOS 27 Liquid Glass 风格的 Android 应援跑马灯 App，严格 MVI 架构 + 
 - 滚动方向：向左 / 向右 / 往返（横屏），竖屏（文字旋转 90° 向上滚动）
 - 滚动速度：0.3x – 8x
 - 预览页背景：支持**图片**（系统文件选择器，centerCrop 铺满）/ **纯色**（预设色 + 自定义取色）/ **渐变**（起始色、结束色分别可选预设或自定义，方向可选横向 / 纵向 / 对角线）/ **液态玻璃**（iOS 27 流光玻璃质感：白→薄荷→冰蓝对角流光渐变底 + 顶部绿光斑、底部青柠光斑、中央白色高光，明暗主题各一套色板与 `bg_ios27_background` 一致，绘制在 `MarqueeView.drawLiquidGlass` 并按 View 尺寸缓存图层）；`MarqueeConfig` 增加 `backgroundLiquidGlass`，`MarqueeView` 按背景图 > 液态玻璃 > `LinearGradient` > 纯色顺序绘制；全屏播放共用同一背景
-- 全屏播放：入口按钮「全屏播放」从预览页滚动内容中剥离，悬浮在页签栏上方 20dp 处（`activity_main.xml#bottomBarContainer`，宽度与页签栏一致），仅选中预览页时显示，预览页滚动内容底部为其预留空间避免遮挡；全屏内提供退出全屏 / 播放停止 / 锁定三个按钮；锁定后隐藏退出按钮（再点锁定解除）；按钮 elevation 14dp + 指定 ambient/spot 阴影色呈现悬浮投影；全屏 `MarqueeView` 设 `marqueeContentInsetVertical=16dp`，文字内容区上下各内缩 16dp 并按该区域裁剪（霓虹光晕、超大字号文字均不会进入边界带），背景仍铺满整屏
+- 全屏播放：入口按钮「全屏播放」从预览页滚动内容中剥离，悬浮在页签栏上方 20dp 处（`activity_main.xml#bottomBarContainer`，宽度与页签栏一致），仅选中预览页时显示，预览页滚动内容底部为其预留空间避免遮挡；全屏内提供退出全屏 / 播放停止 / 锁定三个按钮；锁定后隐藏退出按钮（再点锁定解除）；按钮 elevation 14dp + 指定 ambient/spot 阴影色呈现悬浮投影；全屏 `MarqueeView` 设 `marqueeContentInsetHorizontal=16dp`，文字内容区左右各内缩 16dp——横向滚动循环周期按内容区宽度计算并在边界内无缝进出，内容区外裁剪（霓虹光晕、超大字号文字均不会进入左右边界带），背景仍铺满整屏
 - 全面屏沉浸式：内容延伸到状态栏/导航栏/挖孔下方，按 WindowInsets 自动避让（设置页避开系统栏、挖孔与输入法；全屏播放跑马灯铺满整屏，控制条避开手势条与横向挖孔；底部弹窗同样处理系统栏与手势条）
 - 自定义 View 支持 XML 属性配置与 Android Studio 布局预览（isInEditMode 静态首帧）
 
