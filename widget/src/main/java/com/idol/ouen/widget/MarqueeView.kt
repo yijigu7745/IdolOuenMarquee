@@ -298,19 +298,17 @@ class MarqueeView @JvmOverloads constructor(
         }
     }
 
-    /** 流光渐变底 + 玻璃光斑；明暗两套色板与 App 主题背景（bg_ios27_background）一致 */
+    /** 流光渐变底 + 玻璃光斑；色板为资源定义（values / values-night 自动跟随深浅色），与 App 主题背景（bg_ios27_background）一致 */
     private fun buildLiquidLayers(): List<LiquidLayer> {
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
         val w = width.toFloat()
         val h = height.toFloat()
         val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, w, h,
                 intArrayOf(
-                    if (night) 0xFF0B0709.toInt() else 0xFFFFFFFF.toInt(),
-                    if (night) 0xFF150A0E.toInt() else 0xFFEFF8F3.toInt(),
-                    if (night) 0xFF1F0D11.toInt() else 0xFFE2F2E8.toInt()
+                    context.getColor(R.color.liquid_bg_start),
+                    context.getColor(R.color.liquid_bg_center),
+                    context.getColor(R.color.liquid_bg_end)
                 ),
                 null,
                 Shader.TileMode.CLAMP
@@ -325,9 +323,9 @@ class MarqueeView @JvmOverloads constructor(
         val radius = max(w, h) * 0.55f
         return listOf(
             LiquidLayer(basePaint, RectF(0f, 0f, w, h), false),
-            blob(w * 1.05f, -h * 0.15f, radius, if (night) 0x66FF4F8B.toInt() else 0x804FE0A8.toInt()),
-            blob(-w * 0.05f, h * 1.1f, radius, if (night) 0x4DFFC24B.toInt() else 0x6686E04F.toInt()),
-            blob(w * 0.8f, h * 0.75f, radius * 0.6f, if (night) 0x2EFFFFFF.toInt() else 0x40FFFFFF.toInt())
+            blob(w * 1.05f, -h * 0.15f, radius, context.getColor(R.color.liquid_blob_a)),
+            blob(-w * 0.05f, h * 1.1f, radius, context.getColor(R.color.liquid_blob_b)),
+            blob(w * 0.8f, h * 0.75f, radius * 0.6f, context.getColor(R.color.liquid_sheen))
         )
     }
 

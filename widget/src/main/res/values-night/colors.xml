@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 液态玻璃背景色板（深色）：黑底暖色霓虹光斑 -->
+<resources>
+    <color name="liquid_bg_start">#0B0709</color>
+    <color name="liquid_bg_center">#150A0E</color>
+    <color name="liquid_bg_end">#1F0D11</color>
+    <color name="liquid_blob_a">#66FF4F8B</color>
+    <color name="liquid_blob_b">#4DFFC24B</color>
+    <color name="liquid_sheen">#2EFFFFFF</color>
+</resources>

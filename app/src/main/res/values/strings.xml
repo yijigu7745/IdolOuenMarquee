@@ -14,4 +14,60 @@
 
     <string name="color_picker_confirm">确定</string>
     <string name="color_picker_cancel">取消</string>
+
+    <!-- ============ 主界面（activity_main） ============ -->
+    <string name="fullscreen_play">全屏播放</string>
+    <string name="label_marquee">跑马灯</string>
+    <string name="label_settings">设置</string>
+    <string name="cd_tab_preview">预览页</string>
+    <string name="cd_tab_settings">设置页</string>
+    <string name="cd_refresh_island">刷新灵动岛</string>
+    <string name="cd_exit_fullscreen">退出全屏</string>
+    <string name="cd_play_pause">播放或停止</string>
+    <string name="cd_lock">锁定</string>
+
+    <!-- ============ 预览页（page_preview） ============ -->
+    <string name="switch_play">播放</string>
+    <string name="section_background">背景</string>
+    <string name="pick_local_image">选择本机图片</string>
+    <string name="clear_bg">清除</string>
+    <string name="cd_bg_thumb">背景缩略图</string>
+    <string name="solid_background">纯色背景</string>
+    <string name="gradient_start_color">起始颜色</string>
+    <string name="gradient_end_color">结束颜色</string>
+    <string name="gradient_direction">渐变方向</string>
+
+    <!-- ============ 设置页（page_settings） ============ -->
+    <string name="cd_theme_mode">主题模式</string>
+    <string name="panel_widget">桌面小组件</string>
+    <string name="widget_play_marquee">播放跑马灯</string>
+    <string name="widget_add_to_desktop">添加到桌面</string>
+    <string name="widget_help">每个桌面小组件按唯一标识独立保存配置与播放状态，修改当前组件不会影响其他组件；小组件文字大小自动等于较窄边高度并距边界 5dp；App 从最近任务移除后仍会继续播放；点击组件画面进入本页编辑该组件，组件右下角按钮可单独播放/暂停。\n若一键添加未生效，请在桌面长按 → 添加小部件 → 安卓小部件 → 跑马灯 中长按拖到桌面。</string>
+    <string name="widget_bg_color">桌面组件背景颜色</string>
+    <string name="widget_bg_hint">默认深色圆角背景；点击“透”设为完全透明，或点击“+”自定义颜色与透明度。</string>
+    <string name="panel_island">灵动岛</string>
+    <string name="island_enable">开启灵动岛</string>
+    <string name="island_lock">锁定灵动岛</string>
+    <string name="island_bg_alpha">背景透明度</string>
+    <string name="island_bg_color">背景颜色</string>
+    <string name="island_help">灵动岛默认垂直居中，未锁定时可上下拖动；锁定后固定位置且点击穿透，重新开启时恢复上次保存的位置。</string>
+
+    <!-- ============ 灵动岛悬浮窗（view_dynamic_island） ============ -->
+    <string name="cd_drag_island">拖动灵动岛</string>
+
+    <!-- ============ 槽位编辑器（view_slot_editor） ============ -->
+    <string name="section_text">文本</string>
+    <string name="font_label">字体</string>
+    <string name="more_indicator">›</string>
+    <string name="text_size">文字大小</string>
+    <string name="text_style_multi">文字风格（可多选）</string>
+    <string name="style_bold">粗体</string>
+    <string name="style_italic">斜体</string>
+    <string name="style_stroke">描边</string>
+    <string name="style_shadow">投影</string>
+    <string name="style_neon">霓虹发光</string>
+    <string name="text_color">文字颜色</string>
+    <string name="section_scroll">滚动</string>
+    <string name="scroll_speed">滚动速度</string>
+    <string name="fps_range">帧率（15–30 帧，步进 5）</string>
 </resources>

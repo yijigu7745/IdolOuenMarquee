@@ -71,6 +71,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private companion object {
         /** 全屏锁定后无操作自动隐藏控制栏的延时 */
         const val CONTROLS_HIDE_DELAY_MS = 5000L
+        /** 全屏播放按钮 54dp + 距页签栏 20dp 间隙：预览页滚动内容底部预留 */
+        const val FULLSCREEN_BUTTON_RESERVE_DP = 74
+        /** 页签栏 64dp + 底部边距 16dp：预览页滚动内容底部预留 */
+        const val TAB_BAR_RESERVE_DP = 80
     }
 
     private val vm: MarqueeViewModel by viewModels()
@@ -282,9 +286,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             (binding.fullscreenControls.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
         previewScrollBaseBottom = binding.pagePreview.previewScrollContent.paddingBottom
         settingsContentBaseBottom = binding.pageSettings.settingsContent.paddingBottom
-        tabBarSpacePx = (80 * resources.displayMetrics.density).toInt()
+        tabBarSpacePx = (TAB_BAR_RESERVE_DP * resources.displayMetrics.density).toInt()
         // 悬浮全屏播放按钮高度 54dp + 距页签栏 20dp 间隙，滚动到底部时为其预留空间
-        fullscreenButtonSpacePx = (74 * resources.displayMetrics.density).toInt()
+        fullscreenButtonSpacePx = (FULLSCREEN_BUTTON_RESERVE_DP * resources.displayMetrics.density).toInt()
 
         (binding.bottomBarContainer.layoutParams as ViewGroup.MarginLayoutParams).apply {
             tabMarginStart = marginStart

@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 单个跑马灯槽位的通用配置编辑器（三个槽位复用同一布局） -->
+<?xml version="1.0" encoding="utf-8"?><!-- 单个跑马灯槽位的通用配置编辑器（三个槽位复用同一布局） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/editorRoot"
@@ -12,7 +11,7 @@
 
         <TextView
             style="@style/IosCardTitle"
-            android:text="文本" />
+            android:text="@string/section_text" />
 
         <EditText
             android:id="@+id/textInput"
@@ -41,7 +40,7 @@
 
             <TextView
                 style="@style/IosRowLabel"
-                android:text="字体" />
+                android:text="@string/font_label" />
 
             <TextView
                 android:id="@+id/fontValue"
@@ -52,7 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
-                android:text="›"
+                android:text="@string/more_indicator"
                 android:textColor="@color/ios_secondary"
                 android:textSize="22sp" />
         </LinearLayout>
@@ -61,11 +60,12 @@
 
             <TextView
                 style="@style/IosRowLabel"
-                android:text="文字大小" />
+                android:text="@string/text_size" />
 
             <TextView
                 android:id="@+id/sizeValue"
                 style="@style/IosRowValue"
+                android:visibility="gone"
                 tools:text="48 sp" />
         </LinearLayout>
 
@@ -80,7 +80,7 @@
 
         <TextView
             style="@style/IosCardTitle"
-            android:text="文字风格（可多选）" />
+            android:text="@string/text_style_multi" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -90,17 +90,17 @@
             <TextView
                 android:id="@+id/chipBold"
                 style="@style/IosChip"
-                android:text="粗体" />
+                android:text="@string/style_bold" />
 
             <TextView
                 android:id="@+id/chipItalic"
                 style="@style/IosChip"
-                android:text="斜体" />
+                android:text="@string/style_italic" />
 
             <TextView
                 android:id="@+id/chipStroke"
                 style="@style/IosChip"
-                android:text="描边" />
+                android:text="@string/style_stroke" />
         </LinearLayout>
 
         <LinearLayout
@@ -112,12 +112,12 @@
             <TextView
                 android:id="@+id/chipShadow"
                 style="@style/IosChip"
-                android:text="投影" />
+                android:text="@string/style_shadow" />
 
             <TextView
                 android:id="@+id/chipNeon"
                 style="@style/IosChip"
-                android:text="霓虹发光" />
+                android:text="@string/style_neon" />
         </LinearLayout>
     </LinearLayout>
 
@@ -126,7 +126,7 @@
 
         <TextView
             style="@style/IosCardTitle"
-            android:text="文字颜色" />
+            android:text="@string/text_color" />
 
         <HorizontalScrollView
             android:layout_width="match_parent"
@@ -149,7 +149,7 @@
 
         <TextView
             style="@style/IosCardTitle"
-            android:text="滚动" />
+            android:text="@string/section_scroll" />
 
         <com.idol.ouen.core.ui.ios.IosSegmentedControl
             android:id="@+id/directionSegment"
@@ -171,11 +171,12 @@
 
             <TextView
                 style="@style/IosRowLabel"
-                android:text="滚动速度" />
+                android:text="@string/scroll_speed" />
 
             <TextView
                 android:id="@+id/speedValue"
                 style="@style/IosRowValue"
+                android:visibility="gone"
                 tools:text="1.0x" />
         </LinearLayout>
 
@@ -197,7 +198,7 @@
 
                 <TextView
                     style="@style/IosRowLabel"
-                    android:text="帧率（15–30 帧，步进 5）" />
+                    android:text="@string/fps_range" />
 
                 <TextView
                     android:id="@+id/fpsValue"

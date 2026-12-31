@@ -15,13 +15,13 @@ class ConfigStore(context: Context) {
 
     private val appContext = context.applicationContext
     private val uiPrefs: SharedPreferences =
-        appContext.getSharedPreferences("marquee_ui_state", Context.MODE_PRIVATE)
+        appContext.getSharedPreferences(PREFS_UI_STATE, Context.MODE_PRIVATE)
 
     private fun slotPrefs(slot: MarqueeSlot): SharedPreferences =
-        appContext.getSharedPreferences("marquee_slot_${slot.key}", Context.MODE_PRIVATE)
+        appContext.getSharedPreferences(PREFS_SLOT_PREFIX + slot.key, Context.MODE_PRIVATE)
 
     private fun widgetInstancePrefs(widgetId: Int): SharedPreferences =
-        appContext.getSharedPreferences("marquee_widget_$widgetId", Context.MODE_PRIVATE)
+        appContext.getSharedPreferences(PREFS_WIDGET_PREFIX + widgetId, Context.MODE_PRIVATE)
 
     fun load(slot: MarqueeSlot): SlotConfig =
         SlotConfig.fromJson(slotPrefs(slot).getString(KEY_CONFIG, null), slot)
@@ -65,7 +65,7 @@ class ConfigStore(context: Context) {
     }
 
     fun deleteWidget(widgetId: Int) {
-        appContext.deleteSharedPreferences("marquee_widget_$widgetId")
+        appContext.deleteSharedPreferences(PREFS_WIDGET_PREFIX + widgetId)
     }
 
     /** 当前在设置页中编辑的小组件实例（null 表示无组件 / 模板） */
@@ -85,8 +85,8 @@ class ConfigStore(context: Context) {
             }
         }
         // 负一屏功能已移除：清理旧版本遗留的槽位存储与子页签记录
-        appContext.deleteSharedPreferences("marquee_slot_negative")
-        if (loadSettingsTab() == "negative") {
+        appContext.deleteSharedPreferences(PREFS_LEGACY_NEGATIVE)
+        if (loadSettingsTab() == LEGACY_NEGATIVE_TAB) {
             saveSettingsTab(MarqueeSlot.WIDGET.key)
         }
     }
@@ -106,6 +106,13 @@ class ConfigStore(context: Context) {
     fun saveSettingsTab(tab: String) = uiPrefs.edit().putString(KEY_SETTINGS_TAB, tab).apply()
 
     companion object {
+        /** SharedPreferences 文件名（槽位 / 组件实例文件按前缀 + key/appWidgetId 拼接） */
+        private const val PREFS_UI_STATE = "marquee_ui_state"
+        private const val PREFS_SLOT_PREFIX = "marquee_slot_"
+        private const val PREFS_WIDGET_PREFIX = "marquee_widget_"
+        /** 已移除的负一屏功能遗留存储（ensureAllStored 时清理） */
+        private const val PREFS_LEGACY_NEGATIVE = "marquee_slot_negative"
+        private const val LEGACY_NEGATIVE_TAB = "negative"
         private const val KEY_CONFIG = "config"
         private const val KEY_PAGE = "selected_page"
         private const val KEY_SETTINGS_TAB = "selected_settings_tab"

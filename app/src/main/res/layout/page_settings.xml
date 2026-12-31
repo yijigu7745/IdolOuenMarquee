@@ -21,7 +21,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="设置"
+            android:text="@string/label_settings"
             android:textColor="@color/ios_label"
             android:textSize="34sp"
             android:textStyle="bold" />
@@ -30,7 +30,7 @@
             android:id="@+id/themeModeSegment"
             android:layout_width="204dp"
             android:layout_height="36dp"
-            android:contentDescription="主题模式" />
+            android:contentDescription="@string/cd_theme_mode" />
     </LinearLayout>
 
     <com.idol.ouen.core.ui.ios.IosSegmentedControl
@@ -69,7 +69,7 @@
 
                     <TextView
                         style="@style/IosCardTitle"
-                        android:text="桌面小组件" />
+                        android:text="@string/panel_widget" />
 
                     <TextView
                         android:id="@+id/widgetInstanceHint"
@@ -99,7 +99,7 @@
 
                         <TextView
                             style="@style/IosRowLabel"
-                            android:text="播放跑马灯" />
+                            android:text="@string/widget_play_marquee" />
 
                         <com.idol.ouen.core.ui.ios.IosSwitch
                             android:id="@+id/widgetPlaySwitch"
@@ -130,7 +130,7 @@
                         android:layout_marginTop="14dp"
                         android:background="@drawable/bg_button_primary"
                         android:gravity="center"
-                        android:text="添加到桌面"
+                        android:text="@string/widget_add_to_desktop"
                         android:textColor="@android:color/white"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -139,7 +139,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="每个桌面小组件按唯一标识独立保存配置与播放状态，修改当前组件不会影响其他组件；小组件文字大小自动等于较窄边高度并距边界 5dp；App 从最近任务移除后仍会继续播放；点击组件画面进入本页编辑该组件，组件右下角按钮可单独播放/暂停。\n若一键添加未生效，请在桌面长按 → 添加小部件 → 安卓小部件 → 跑马灯 中长按拖到桌面。"
+                        android:text="@string/widget_help"
                         android:textColor="@color/ios_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -149,12 +149,12 @@
 
                     <TextView
                         style="@style/IosCardTitle"
-                        android:text="桌面组件背景颜色" />
+                        android:text="@string/widget_bg_color" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="默认深色圆角背景；点击“透”设为完全透明，或点击“+”自定义颜色与透明度。"
+                        android:text="@string/widget_bg_hint"
                         android:textColor="@color/ios_secondary"
                         android:textSize="13sp" />
 
@@ -193,13 +193,13 @@
 
                     <TextView
                         style="@style/IosCardTitle"
-                        android:text="灵动岛" />
+                        android:text="@string/panel_island" />
 
                     <LinearLayout style="@style/IosRow">
 
                         <TextView
                             style="@style/IosRowLabel"
-                            android:text="开启灵动岛" />
+                            android:text="@string/island_enable" />
 
                         <com.idol.ouen.core.ui.ios.IosSwitch
                             android:id="@+id/islandEnableSwitch"
@@ -211,7 +211,7 @@
 
                         <TextView
                             style="@style/IosRowLabel"
-                            android:text="锁定灵动岛" />
+                            android:text="@string/island_lock" />
 
                         <com.idol.ouen.core.ui.ios.IosSwitch
                             android:id="@+id/islandLockSwitch"
@@ -232,7 +232,7 @@
 
                         <TextView
                             style="@style/IosRowLabel"
-                            android:text="背景透明度" />
+                            android:text="@string/island_bg_alpha" />
 
                         <TextView
                             android:id="@+id/islandAlphaValue"
@@ -249,7 +249,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="背景颜色"
+                        android:text="@string/island_bg_color"
                         android:textColor="@color/ios_label"
                         android:textSize="15sp" />
 
@@ -273,7 +273,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="灵动岛默认垂直居中，未锁定时可上下拖动；锁定后固定位置且点击穿透，重新开启时恢复上次保存的位置。"
+                        android:text="@string/island_help"
                         android:textColor="@color/ios_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>

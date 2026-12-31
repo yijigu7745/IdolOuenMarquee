@@ -48,7 +48,7 @@
             android:outlineAmbientShadowColor="#4D000000"
             android:outlineSpotShadowColor="#73000000"
             android:gravity="center"
-            android:text="全屏播放"
+            android:text="@string/fullscreen_play"
             android:textColor="@android:color/white"
             android:textSize="17sp"
             android:textStyle="bold"
@@ -81,7 +81,7 @@
                 android:id="@+id/tabPreviewIcon"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:contentDescription="预览页"
+                android:contentDescription="@string/cd_tab_preview"
                 android:src="@drawable/ic_tab_preview" />
 
             <TextView
@@ -89,7 +89,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="预览"
+                android:text="@string/label_marquee"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -108,7 +108,7 @@
                 android:id="@+id/tabSettingsIcon"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:contentDescription="设置页"
+                android:contentDescription="@string/cd_tab_settings"
                 android:src="@drawable/ic_tab_settings" />
 
             <TextView
@@ -116,7 +116,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="设置"
+                android:text="@string/label_settings"
                 android:textSize="11sp" />
         </LinearLayout>
         </LinearLayout>
@@ -132,7 +132,7 @@
         android:layout_marginBottom="96dp"
         android:background="@drawable/bg_fab_circle"
         android:clickable="true"
-        android:contentDescription="刷新灵动岛"
+        android:contentDescription="@string/cd_refresh_island"
         android:elevation="12dp"
         android:outlineAmbientShadowColor="#4D000000"
         android:outlineSpotShadowColor="#73000000"
@@ -144,7 +144,7 @@
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:contentDescription="刷新灵动岛"
+            android:contentDescription="@string/cd_refresh_island"
             android:src="@drawable/ic_refresh"
             app:tint="@android:color/white" />
     </LinearLayout>
@@ -179,19 +179,19 @@
             <ImageView
                 android:id="@+id/exitButton"
                 style="@style/FullscreenControl"
-                android:contentDescription="退出全屏"
+                android:contentDescription="@string/cd_exit_fullscreen"
                 android:src="@drawable/ic_close" />
 
             <ImageView
                 android:id="@+id/playButton"
                 style="@style/FullscreenControl"
-                android:contentDescription="播放或停止"
+                android:contentDescription="@string/cd_play_pause"
                 android:src="@drawable/ic_pause" />
 
             <ImageView
                 android:id="@+id/lockButton"
                 style="@style/FullscreenControl"
-                android:contentDescription="锁定"
+                android:contentDescription="@string/cd_lock"
                 android:src="@drawable/ic_unlock" />
         </LinearLayout>
     </FrameLayout>

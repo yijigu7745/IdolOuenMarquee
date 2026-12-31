@@ -48,7 +48,7 @@
 
             <TextView
                 style="@style/IosRowLabel"
-                android:text="播放" />
+                android:text="@string/switch_play" />
 
             <com.idol.ouen.core.ui.ios.IosSwitch
                 android:id="@+id/playSwitch"
@@ -82,7 +82,7 @@
 
                 <TextView
                     style="@style/IosCardTitle"
-                    android:text="背景" />
+                    android:text="@string/section_background" />
 
                 <com.idol.ouen.core.ui.ios.IosSegmentedControl
                     android:id="@+id/previewBgSegment"
@@ -105,7 +105,7 @@
                         android:gravity="center"
                         android:paddingStart="20dp"
                         android:paddingEnd="20dp"
-                        android:text="选择本机图片"
+                        android:text="@string/pick_local_image"
                         android:textColor="@color/ios_blue"
                         android:textSize="15sp" />
 
@@ -118,7 +118,7 @@
                         android:gravity="center"
                         android:paddingStart="20dp"
                         android:paddingEnd="20dp"
-                        android:text="清除"
+                        android:text="@string/clear_bg"
                         android:textColor="@color/ios_red"
                         android:textSize="15sp" />
 
@@ -127,7 +127,7 @@
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:layout_marginStart="12dp"
-                        android:contentDescription="背景缩略图"
+                        android:contentDescription="@string/cd_bg_thumb"
                         android:scaleType="centerCrop"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -143,7 +143,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="纯色背景"
+                        android:text="@string/solid_background"
                         android:textColor="@color/ios_secondary"
                         android:textSize="13sp" />
 
@@ -175,7 +175,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="起始颜色"
+                        android:text="@string/gradient_start_color"
                         android:textColor="@color/ios_secondary"
                         android:textSize="13sp" />
 
@@ -199,7 +199,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="结束颜色"
+                        android:text="@string/gradient_end_color"
                         android:textColor="@color/ios_secondary"
                         android:textSize="13sp" />
 
@@ -223,7 +223,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="渐变方向"
+                        android:text="@string/gradient_direction"
                         android:textColor="@color/ios_secondary"
                         android:textSize="13sp" />
 

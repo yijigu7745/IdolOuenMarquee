@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 液态玻璃背景色板（浅色）：流光渐变底 + 玻璃光斑，与 App 主题背景 bg_ios27_background 保持一致 -->
+<resources>
+    <color name="liquid_bg_start">#FFFFFF</color>
+    <color name="liquid_bg_center">#EFF8F3</color>
+    <color name="liquid_bg_end">#E2F2E8</color>
+    <color name="liquid_blob_a">#804FE0A8</color>
+    <color name="liquid_blob_b">#6686E04F</color>
+    <color name="liquid_sheen">#40FFFFFF</color>
+</resources>
