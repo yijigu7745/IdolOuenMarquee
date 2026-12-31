@@ -92,6 +92,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private var tabMarginBottom = 0
     private var fabBaseBottomMargin = 0
     private var tabBarSpacePx = 0
+    private var fullscreenButtonSpacePx = 0
 
     private var pendingIslandEnable = false
     private var lastFullscreen = false
@@ -243,8 +244,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         previewScrollBaseBottom = binding.pagePreview.previewScrollContent.paddingBottom
         settingsContentBaseBottom = binding.pageSettings.settingsContent.paddingBottom
         tabBarSpacePx = (80 * resources.displayMetrics.density).toInt()
+        // 悬浮全屏播放按钮高度 54dp + 距页签栏 20dp 间隙，滚动到底部时为其预留空间
+        fullscreenButtonSpacePx = (74 * resources.displayMetrics.density).toInt()
 
-        (binding.tabBar.layoutParams as ViewGroup.MarginLayoutParams).apply {
+        (binding.bottomBarContainer.layoutParams as ViewGroup.MarginLayoutParams).apply {
             tabMarginStart = marginStart
             tabMarginEnd = marginEnd
             tabMarginBottom = bottomMargin
@@ -266,7 +269,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 binding.pagePreview.previewScrollContent.paddingLeft,
                 binding.pagePreview.previewScrollContent.paddingTop,
                 binding.pagePreview.previewScrollContent.paddingRight,
-                previewScrollBaseBottom + safe.bottom + tabBarSpacePx
+                previewScrollBaseBottom + safe.bottom + tabBarSpacePx + fullscreenButtonSpacePx
             )
 
             val settingsRoot = binding.pageSettings.root
@@ -278,12 +281,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 settingsContentBaseBottom + safe.bottom + tabBarSpacePx
             )
 
-            (binding.tabBar.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            (binding.bottomBarContainer.layoutParams as ViewGroup.MarginLayoutParams).apply {
                 marginStart = tabMarginStart + safe.left
                 marginEnd = tabMarginEnd + safe.right
                 bottomMargin = tabMarginBottom + safe.bottom
             }
-            binding.tabBar.requestLayout()
+            binding.bottomBarContainer.requestLayout()
 
             (binding.islandRefreshFab.layoutParams as ViewGroup.MarginLayoutParams).apply {
                 marginEnd = (20 * resources.displayMetrics.density).toInt() + safe.right
@@ -433,7 +436,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             vm.dispatch(MarqueeIntent.PreviewGradientAngleChanged(gradientAngles[idx]))
         }
 
-        binding.pagePreview.fullscreenButton.setOnClickListener {
+        binding.fullscreenButton.setOnClickListener {
             vm.dispatch(MarqueeIntent.EnterFullscreen)
         }
         binding.exitButton.setOnClickListener { vm.dispatch(MarqueeIntent.ExitFullscreen) }
@@ -517,7 +520,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private fun renderNavigation(state: MarqueeState) {
         binding.pagePreview.root.isVisible = !state.fullscreen && state.page == MainPage.PREVIEW
         binding.pageSettings.root.isVisible = !state.fullscreen && state.page == MainPage.SETTINGS
-        binding.tabBar.isVisible = !state.fullscreen
+        binding.bottomBarContainer.isVisible = !state.fullscreen
+        // 全屏播放按钮悬浮于页签栏上方：仅在预览页显示
+        binding.fullscreenButton.isVisible = !state.fullscreen && state.page == MainPage.PREVIEW
         binding.fullscreenContainer.isVisible = state.fullscreen
 
         if (state.fullscreen != lastFullscreen) {

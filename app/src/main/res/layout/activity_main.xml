@@ -23,20 +23,41 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
-    <!-- ============ 底部玻璃页签：预览 / 设置 ============ -->
+    <!-- ============ 底部悬浮层：全屏播放按钮（悬浮于页签栏上方 20dp）+ 页签栏 ============ -->
     <LinearLayout
-        android:id="@+id/tabBar"
+        android:id="@+id/bottomBarContainer"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:layout_marginStart="24dp"
         android:layout_marginEnd="24dp"
         android:layout_marginBottom="16dp"
-        android:background="@drawable/bg_tab_bar"
-        android:elevation="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="6dp">
+        android:orientation="vertical">
+
+        <!-- 预览页选中时显示的全屏播放按钮，宽度与页签栏一致 -->
+        <TextView
+            android:id="@+id/fullscreenButton"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginBottom="20dp"
+            android:background="@drawable/bg_button_primary"
+            android:elevation="10dp"
+            android:gravity="center"
+            android:text="全屏播放"
+            android:textColor="@android:color/white"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/tabBar"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:background="@drawable/bg_tab_bar"
+            android:elevation="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="6dp">
 
         <LinearLayout
             android:id="@+id/tabPreview"
@@ -90,6 +111,7 @@
                 android:layout_marginTop="2dp"
                 android:text="设置"
                 android:textSize="11sp" />
+        </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

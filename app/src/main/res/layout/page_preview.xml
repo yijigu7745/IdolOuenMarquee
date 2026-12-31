@@ -227,25 +227,13 @@
                         android:textColor="@color/ios_secondary"
                         android:textSize="13sp" />
 
-                    <com.idol.ouen.core.ui.ios.IosSegmentedControl
-                        android:id="@+id/previewGradientAngleSegment"
-                        android:layout_width="match_parent"
-                        android:layout_height="36dp"
-                        android:layout_marginTop="6dp" />
+                <com.idol.ouen.core.ui.ios.IosSegmentedControl
+                    android:id="@+id/previewGradientAngleSegment"
+                    android:layout_width="match_parent"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="6dp" />
                 </LinearLayout>
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/fullscreenButton"
-                android:layout_width="match_parent"
-                android:layout_height="54dp"
-                android:layout_marginTop="24dp"
-                android:background="@drawable/bg_button_primary"
-                android:gravity="center"
-                android:text="全屏播放"
-                android:textColor="@android:color/white"
-                android:textSize="17sp"
-                android:textStyle="bold" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
