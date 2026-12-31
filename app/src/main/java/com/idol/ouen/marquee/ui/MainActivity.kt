@@ -12,6 +12,8 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -65,6 +67,11 @@ import kotlin.math.roundToInt
  */
 class MainActivity : BaseActivity<ActivityMainBinding>() {
 
+    private companion object {
+        /** 全屏锁定后无操作自动隐藏控制栏的延时 */
+        const val CONTROLS_HIDE_DELAY_MS = 5000L
+    }
+
     private val vm: MarqueeViewModel by viewModels()
 
     override val bindingInflater: (android.view.LayoutInflater) -> ActivityMainBinding
@@ -98,6 +105,30 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private var lastFullscreen = false
     private var lifecycleStarted = false
     private var lastPreviewBitmap: Bitmap? = null
+
+    /** 全屏锁定后控制栏是否处于显示状态：连续 5 秒无操作自动隐藏，任意操作重新显示 */
+    private var fullscreenControlsRevealed = true
+    private var lastPreviewLocked = false
+    private var lastRenderedState: MarqueeState? = null
+    private val controlsHandler = Handler(Looper.getMainLooper())
+    private val hideControlsRunnable = Runnable {
+        val state = vm.state.value
+        if (state.fullscreen && state.previewLocked) {
+            fullscreenControlsRevealed = false
+            lastRenderedState?.let { renderPreview(it) }
+        }
+    }
+
+    private fun scheduleHideControls() {
+        controlsHandler.removeCallbacks(hideControlsRunnable)
+        controlsHandler.postDelayed(hideControlsRunnable, CONTROLS_HIDE_DELAY_MS)
+    }
+
+    private fun revealFullscreenControls() {
+        fullscreenControlsRevealed = true
+        lastRenderedState?.let { renderPreview(it) }
+        scheduleHideControls()
+    }
 
     private val pickImage =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -142,6 +173,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleWidgetIntent(intent)
+    }
+
+    override fun onDestroy() {
+        controlsHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     /** 从桌面小组件点击进入时，按 intent 携带的 appWidgetId 定位实例配置 */
@@ -446,6 +482,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             vm.dispatch(MarqueeIntent.PlayToggled(MarqueeSlot.PREVIEW))
         }
         binding.lockButton.setOnClickListener { vm.dispatch(MarqueeIntent.PreviewLockToggled) }
+        // 锁定态下点击全屏任意位置：重新显示解锁/播放停止图标并重新开始 5 秒倒计时
+        binding.fullscreenContainer.setOnClickListener {
+            if (vm.state.value.previewLocked && !fullscreenControlsRevealed) {
+                revealFullscreenControls()
+            }
+        }
     }
 
     private fun setupIslandControls() {
@@ -513,6 +555,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     /** State -> UI，唯一渲染出口 */
     private fun render(state: MarqueeState) {
+        lastRenderedState = state
         renderNavigation(state)
         renderPreview(state)
         renderSettingsEditors(state)
@@ -530,6 +573,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         if (state.fullscreen != lastFullscreen) {
             lastFullscreen = state.fullscreen
             applyFullscreenSystemBars(state.fullscreen)
+            // 进入全屏且处于锁定态：控制栏先显示并开始 5 秒倒计时；退出全屏取消隐藏计时
+            if (state.fullscreen && state.previewLocked) {
+                fullscreenControlsRevealed = true
+                scheduleHideControls()
+            } else if (!state.fullscreen) {
+                controlsHandler.removeCallbacks(hideControlsRunnable)
+            }
         }
 
         val previewSelected = state.page == MainPage.PREVIEW
@@ -607,6 +657,17 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         binding.playButton.setImageResource(
             if (cfg.playing) R.drawable.ic_pause else R.drawable.ic_play
         )
+
+        // 锁定后连续 5 秒无操作自动隐藏解锁/播放停止图标；任意操作重新显示并重新计时
+        binding.fullscreenControls.isVisible = !(state.fullscreen && state.previewLocked && !fullscreenControlsRevealed)
+        if (state.fullscreen && state.previewLocked) {
+            if (!lastPreviewLocked) fullscreenControlsRevealed = true
+            scheduleHideControls()
+        } else if (lastPreviewLocked) {
+            controlsHandler.removeCallbacks(hideControlsRunnable)
+            fullscreenControlsRevealed = true
+        }
+        lastPreviewLocked = state.previewLocked
     }
 
     private fun renderSettingsEditors(state: MarqueeState) {
