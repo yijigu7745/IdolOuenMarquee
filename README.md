@@ -38,7 +38,7 @@ iOS 27 Liquid Glass 风格的 Android 应援跑马灯 App，严格 MVI 架构 + 
 - 离屏渲染前台服务 `MarqueeWidgetService`：`HandlerThread` + `Handler.postDelayed` 按**每个实例各自的帧率与 `playing` 状态**独立调度绘制 `MarqueeFrameRenderer` 帧（Bitmap 像素上限 60,000 控制 Binder 体积），主线程 `AppWidgetManager.updateAppWidget`；`START_STICKY` + `stopWithTask="false"` + `onTaskRemoved` 空实现，App 从最近任务移除后仍持续播放
 - 文字大小 = 较窄边高度（`(min(w,h) - 2×5dp)`），内容区距组件边界 5dp
 - 每个实例的配置与播放状态按 `appWidgetId` 独立读写：组件右下角播放/暂停按钮发携带 `widget_id` 的 `ACTION_TOGGLE_PLAY` 广播，Provider 仅翻转该实例的 `playing` 并刷新；点击组件画面通过 PendingIntent 携带 `widget_id` 打开 App，设置页自动定位并展示该实例配置（「桌面组件」页提供实例标签切换、播放开关，所有编辑仅保存到当前选中实例；无组件时编辑默认模板）
-- 组件右下角播放/暂停按钮：点击发 `ACTION_TOGGLE_PLAY` 广播，Provider 翻转该实例 `playing` 并刷新，服务据该实例 `playing` 暂停推进，不影响其他实例
+- 组件右下角播放/暂停按钮：点击发 `ACTION_TOGGLE_PLAY` 广播，Provider 翻转该实例 `playing` 并刷新，服务据该实例 `playing` 暂停推进，不影响其他实例；刷新经 Provider 的 `refresh()` 统一处理——服务存活时不再补画 offset=0 静态帧（避免与服务动画帧形成双渲染源导致文字快速跳动），仅在服务未运行时补静态首帧再唤起服务；`requestRefresh` 会取消挂起调度并立即重绘一帧，播放/暂停即时生效
 - 桌面组件背景颜色（`SlotConfig.widgetBgColor`，默认 `#0B0B10`）：设置页提供「透」完全透明预设 + 纯色预设 + 自定义颜色/透明度滑杆；渲染时底色含 alpha 传给 `MarqueeFrameRenderer.draw`，`RemoteViews` 将根布局 `@android:id/background` 设为透明，透明时仅显示滚动文字与右下角控制按钮
 - 桌面「添加到桌面（当前尺寸）」走 `AppWidgetManager.requestPinAppWidget`（API 26+），不支持时 Toast 引导到系统小组件列表
 

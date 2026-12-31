@@ -50,6 +50,7 @@ class MarqueeWidgetService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         store = ConfigStore(this)
         MarqueeNotifications.ensureChannels(this)
         handlerThread = HandlerThread("MarqueeWidgetRender").apply { start() }
@@ -64,11 +65,10 @@ class MarqueeWidgetService : Service() {
             reloadSpecs()
             reloadConfigs(forceRedraw = true)
             lastSpecsRefresh = SystemClock.uptimeMillis()
-            if (!ticking) {
-                ticking = true
-                handler.removeCallbacks(ticker)
-                handler.post(ticker)
-            }
+            // 取消挂起的调度并立即渲染一帧，让播放/暂停等配置变更马上生效（单链调度，无重复 tick）
+            handler.removeCallbacks(ticker)
+            ticking = true
+            handler.post(ticker)
         }
         return START_STICKY
     }
@@ -76,6 +76,7 @@ class MarqueeWidgetService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        isRunning = false
         ticking = false
         handler.removeCallbacksAndMessages(null)
         states.values.forEach { it.recycle() }
@@ -257,6 +258,15 @@ class MarqueeWidgetService : Service() {
 
     companion object {
         private const val IDLE_DELAY_MS = 250L
+
+        /**
+         * 渲染服务是否存活：Provider 据此决定是否补静态首帧。
+         * 服务存活时由服务按其渲染器状态接管逐帧渲染（保持滚动位置连续），
+         * Provider 若再用新建渲染器补帧会与服务的动画帧交替，造成文字位置快速跳变。
+         */
+        @Volatile
+        var isRunning: Boolean = false
+            private set
         /**
          * 请求刷新小组件：没有组件时停止服务；否则以前台服务方式启动/唤醒渲染服务。
          * Android 12+ 后台限制前台服务启动时降级为静态帧渲染，保证界面可见。
