@@ -38,7 +38,7 @@
         <attr name="marqueeSpeed" format="float" />
         <!-- 是否播放 -->
         <attr name="marqueePlaying" format="boolean" />
-        <!-- 文字内容区左右内缩（dimension）：绘制与横向滚动限制在该区域内，超出部分裁剪（如全屏 16dp 边界） -->
+        <!-- 文字内容区左右内缩（dimension）：仅约束滚动循环范围，超出边界的字形与光晕不裁剪（如全屏 16dp 边界） -->
         <attr name="marqueeContentInsetHorizontal" format="dimension" />
     </declare-styleable>
 </resources>

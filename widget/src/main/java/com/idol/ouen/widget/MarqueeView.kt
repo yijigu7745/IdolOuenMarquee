@@ -72,7 +72,7 @@ class MarqueeView @JvmOverloads constructor(
     private var offsetPx = 0f
     private var bounceSign = 1f
     private var lastFrameTime = 0L
-    /** 文字内容区左右内缩（px）：绘制与横向滚动限制在该区域内，超出部分裁剪 */
+    /** 文字内容区左右内缩（px）：仅约束横向滚动循环范围，超出边界的部分不裁剪 */
     private var contentInsetHorizontal = 0
 
     /** 液态玻璃背景图层缓存（尺寸或深浅色变化时重建） */
@@ -356,14 +356,7 @@ class MarqueeView @JvmOverloads constructor(
 
     private fun drawStyledText(canvas: Canvas) {
         val text = displayText
-        // 左右内缩的内容区边界：超出部分（含霓虹光晕、描边）一律裁剪
-        canvas.save()
-        if (contentInsetHorizontal > 0) {
-            canvas.clipRect(
-                contentInsetHorizontal.toFloat(), 0f,
-                (width - contentInsetHorizontal).toFloat(), height.toFloat()
-            )
-        }
+        // 内容区（左右内缩）只约束滚动循环范围；超大字形、霓虹光晕等超出边界部分自然绘制，不做裁剪
         if (config.direction == ScrollDirection.VERTICAL) {
             // 顺时针旋转 90°：局部 +X 映射到屏幕 +Y（自上而下），局部 +Y 映射到屏幕 -X
             // 旋转后可见局部 X 范围 [(w-h)/2, (w+h)/2]，局部 Y 中心为 height/2
@@ -376,7 +369,6 @@ class MarqueeView @JvmOverloads constructor(
         } else {
             drawTextAt(canvas, text, horizontalX(textWidth), centerBaselineY())
         }
-        canvas.restore()
     }
 
     private fun drawTextAt(canvas: Canvas, text: String, x: Float, y: Float) {
