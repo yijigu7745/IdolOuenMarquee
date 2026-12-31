@@ -1,0 +1,16 @@
+# ===== 提交信息规范（Conventional Commits，详见 CONTRIBUTING.md）=====
+# 格式：<type>(<scope>): <subject>
+#
+# type 必填：feat fix docs style refactor perf test build ci chore revert
+# scope 可选：受影响模块，如 widget / ui / appwidget / island / data
+# subject：中文、不超过 50 字、简洁陈述改动结果、句末不加句号
+#
+# 正文（body）：分条列出改动点，每条写「文件/模块 + 改了什么 + 为什么」，
+#   按重要性排序，每行不超过 72 字
+#
+# 页脚（footer）：
+#   - Model 字段【必填】：记录生成该提交内容的大模型名称或标识
+#       Model: GLM-5.3-Flash
+#     纯人工提交填 Model: human；多模型协作可用逗号分隔或写多行
+#   - 关联 Issue：Closes #<编号> / Fixes #<编号>
+#   - 不兼容变更：BREAKING CHANGE: <说明及迁移方式>
