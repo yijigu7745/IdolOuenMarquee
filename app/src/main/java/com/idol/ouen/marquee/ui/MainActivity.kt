@@ -18,6 +18,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -110,6 +111,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private var fullscreenControlsRevealed = true
     private var lastPreviewLocked = false
     private var lastRenderedState: MarqueeState? = null
+    /** 预览卡片等待首次布局的标记：布局完成后按实际高度收敛预览文字大小 */
+    private var previewCardLayoutPending = false
     private val controlsHandler = Handler(Looper.getMainLooper())
     private val hideControlsRunnable = Runnable {
         val state = vm.state.value
@@ -617,9 +620,30 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         val bg = if (isImageBg) state.previewBackground else null
         val marqueeCfg: MarqueeConfig = cfg.toMarqueeConfig().copy(background = bg)
         val cardHeight = pp.previewCard.height
-        val maxSp = if (cardHeight > 0) cardHeight / resources.displayMetrics.scaledDensity
-        else cfg.textSizeSp
-        pp.previewMarquee.render(marqueeCfg.copy(textSizeSp = min(cfg.textSizeSp, maxSp)))
+        if (cardHeight > 0) {
+            // 预览文字按卡片高度收敛：字号 sp 超过卡片可容纳值时以卡片实际高度为准
+            val maxSp = cardHeight / resources.displayMetrics.scaledDensity
+            pp.previewMarquee.render(marqueeCfg.copy(textSizeSp = min(cfg.textSizeSp, maxSp)))
+        } else {
+            // 首帧渲染早于布局（onStart/onResume 的状态发射先于第一次 layout），
+            // 高度未知不能收敛；先按原字号渲染，布局完成后按实际高度再渲染一次。
+            // 修复：重启后首帧不收敛导致与重启前显示的文字大小不一致
+            pp.previewMarquee.render(marqueeCfg)
+            if (!previewCardLayoutPending) {
+                previewCardLayoutPending = true
+                pp.previewCard.viewTreeObserver.addOnGlobalLayoutListener(
+                    object : ViewTreeObserver.OnGlobalLayoutListener {
+                        override fun onGlobalLayout() {
+                            pp.previewCard.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                            previewCardLayoutPending = false
+                            if (pp.previewCard.height > 0) {
+                                lastRenderedState?.let { renderPreview(it) }
+                            }
+                        }
+                    }
+                )
+            }
+        }
         binding.fullscreenMarquee.render(marqueeCfg)
 
         val bgTypes = listOf(
